@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THONBURI — ธนบุรี สายเลือดข้ามกาล • ฉาก 1 v3.2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden;color:#f6eedd;font-family:"Noto Serif Thai","Sarabun","Leelawadee UI",Thonburi,serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#stage,#ui{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9}
+canvas{width:100%;height:100%;display:block;cursor:pointer}
+#ui{pointer-events:none;font-size:clamp(12px,1.7vw,23px);line-height:1.55}
+button{font:inherit;color:inherit;background:#1a120ce6;border:1px solid #c9a45a99;padding:.3em 1em;cursor:pointer;pointer-events:auto}
+button:hover,button:focus-visible{background:#5a3b16;outline:2px solid #f0cd7a}
+#box{position:absolute;left:3%;right:3%;bottom:2%;max-height:31%;overflow:auto;background:#080604d1;border-top:1px solid #c9a45a;padding:.6em 1.4em;pointer-events:auto}
+#who{color:#f0c96a;font-weight:700}
+#next{float:right}
+#choices{display:flex;flex-wrap:wrap;gap:.45em;margin-top:.35em}
+#tag{position:absolute;transform:translateX(-50%);background:#080604cc;border-bottom:1px solid #c9a45a;padding:.1em .8em;white-space:nowrap;opacity:0;transition:opacity .35s}
+#snd{position:absolute;right:1%;top:1.5%;font-size:.75em;text-align:right;pointer-events:none}
+#mix{background:#0d0906f2;border:1px solid #c9a45a;padding:.6em;pointer-events:auto;text-align:left}
+#mix label{display:flex;gap:.6em;justify-content:space-between;align-items:center;min-height:36px}
+#top{position:absolute;right:calc(1% + 7em);top:1.5%;font-size:.75em}
+#hint{position:absolute;left:1%;top:1.5%;background:#080604b8;padding:.1em .8em;font-size:.8em}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5em;background:#050302d9;pointer-events:auto;padding:1em;overflow:auto}
+h1{font:700 2.8em/1.1 Georgia,serif;letter-spacing:.18em;color:#f0c96a}
+#fade,#flash{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#flash{background:#fff}
+#box.cine{left:14%;right:14%;top:50%;bottom:auto;transform:translateY(-50%);max-height:80%;text-align:center;background:#0d0906;border:1px solid #c9a45a;padding:1.4em}
+.cine #next{float:none;margin-top:1em}
+[hidden]{display:none!important}
+@media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{bottom:env(safe-area-inset-bottom,8px);max-height:calc(50vh - 28vw - 16px)}#tag{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" width="1600" height="900" aria-label="ฉากบ้านคุณตา"></canvas><div id="flash"></div><div id="fade"></div></div>
+<div id="ui">
+ <div id="hint" hidden></div><div id="tag"></div>
+ <div id="top" hidden><button id="again">เริ่มใหม่</button> <button id="full">เต็มจอ</button></div>
+ <div id="box" hidden><div id="who"></div><div id="text" aria-live="polite"></div><div id="choices"></div><button id="next">ถัดไป</button></div>
+ <div id="screen" class="screen"><p>กำลังโหลดภาพ…</p></div>
+ <div id="snd"><button id="sndbtn" aria-expanded="false">🔊 เสียง</button><div id="mix" hidden>
+  <label>เพลง <input type="range" id="v_music" min="0" max="100"></label><label>บรรยากาศ <input type="range" id="v_amb" min="0" max="100"></label><label>เอฟเฟกต์ <input type="range" id="v_sfx" min="0" max="100"></label>
+  <button id="mute">ปิดเสียง</button><div id="sndmsg"></div></div></div>
+</div>
+<script>
+"use strict";
+const PATHS={bg:"S01-background.jpg",sp:"S01-sprites.png",wk:"S01-walk.png"};
+const W=1600,H=900,KEY="thonburi_s01",MIN=.27,MAX=.55,FLOOR=.94*H;
+const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d");
+let lastStep=-1,walkMs=0,footVariant=0,A=null,S,gen=0,advance=null,lock=0,held={},last=0,flashAt=0;
+
+/* ---------- audio (Web Audio: ปรับระดับเสียงได้บน iOS ด้วย) ---------- */
+const AUDIO={"music-warm":"music-warm.mp3","ambience-evening":"ambience-evening.mp3","music-mystery":"music-mystery.mp3","ambience-rain":"ambience-rain.mp3","sfx-footstep":"sfx-footstep.mp3","sfx-book":"sfx-book.mp3","sfx-click":"sfx-click.mp3","sfx-thunder":"sfx-thunder.mp3","sfx-blade":"sfx-blade.mp3","sfx-past":"sfx-past.mp3"};
+const BASE={"music-warm":.6,"music-mystery":.65,"ambience-evening":.5,"ambience-rain":.75,"sfx-footstep":.8,"sfx-click":.6};
+const Snd={ctx:null,bus:{},buf:{},loops:{},one:{},mood:null,log:[],vol:{music:70,amb:60,sfx:80,mute:false},
+  init(){
+    try{Object.assign(this.vol,JSON.parse(localStorage.getItem("thonburi_audio"))||{})}catch(e){}
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return this.fail();
+    this.ctx=new C();
+    for(const k of["music","amb","sfx"]){this.bus[k]=this.ctx.createGain();this.bus[k].connect(this.ctx.destination)}
+    this.levels();
+    for(const[n,src]of Object.entries(AUDIO))this.load(n,src);
+  },
+  async load(n,src){
+    try{
+      let data;
+      if(src.startsWith("data:")){const b=atob(src.split(",")[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);data=u.buffer}
+      else{const res=await fetch(src);if(!res.ok)throw Error(res.status);data=await res.arrayBuffer()}
+      this.buf[n]=await new Promise((ok,no)=>this.ctx.decodeAudioData(data,ok,no));
+      this.apply(1);
+    }catch(e){this.fail()}
+  },
+  fail(){$("sndmsg").textContent="โหลดเสียงบางไฟล์ไม่สำเร็จ เกมเล่นต่อได้"},
+  wake(){if(this.ctx&&this.ctx.state!=="running"&&!document.hidden)this.ctx.resume().catch(()=>{})},
+  levels(){
+    for(const k in this.bus)this.bus[k].gain.value=this.vol.mute?0:this.vol[k]/100;
+    $("mute").textContent=this.vol.mute?"เปิดเสียง":"ปิดเสียง";$("sndbtn").textContent=(this.vol.mute?"🔇":"🔊")+" เสียง";
+  },
+  set(k,v){this.vol[k]=v;this.levels();try{localStorage.setItem("thonburi_audio",JSON.stringify(this.vol))}catch(e){}},
+  play(n,loop){
+    const src=this.ctx.createBufferSource(),gain=this.ctx.createGain();src.buffer=this.buf[n];src.loop=loop;
+    gain.gain.value=BASE[n]??1;src.connect(gain);gain.connect(this.bus[n.startsWith("music")?"music":n.startsWith("amb")?"amb":"sfx"]);
+    this.log.push(n);if(this.log.length>400)this.log.shift();
+    return{src,gain};
+  },
+  apply(sec){
+    if(!this.ctx)return;
+    const want={warm:["music-warm","ambience-evening"],mystery:["music-mystery","ambience-rain"]}[this.mood]||[],t=this.ctx.currentTime;
+    for(const[n,l]of Object.entries(this.loops))if(!want.includes(n)){
+      const p=l.gain.gain;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(0,t+sec);l.src.stop(t+sec);delete this.loops[n];
+    }
+    for(const n of want)if(!this.loops[n]&&this.buf[n]){
+      const l=this.loops[n]=this.play(n,true),p=l.gain.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(BASE[n],t+sec);l.src.start();
+    }
+  },
+  music(mood,sec=3){this.wake();this.mood=mood;this.apply(sec)},
+  sfx(n,offset=0,dur){
+    if(!this.ctx||!this.buf[n])return;
+    this.stopOne(n);const l=this.one[n]=this.play(n,false);l.src.start(0,offset,dur);
+  },
+  stopOne(n){try{this.one[n]&&this.one[n].src.stop()}catch(e){}delete this.one[n]},
+  stopAll(){this.mood=null;this.apply(.05);for(const n in this.one)if(n!=="sfx-click")this.stopOne(n)}
+};
+document.addEventListener("visibilitychange",()=>{if(!Snd.ctx)return;document.hidden?Snd.ctx.suspend().catch(()=>{}):Snd.wake()});
+for(const ev of["pointerdown","touchend","keydown"])addEventListener(ev,()=>Snd.wake(),true);
+addEventListener("click",e=>{if(e.target.closest("button"))Snd.sfx("sfx-click")},true);
+$("sndbtn").onclick=()=>{const m=$("mix");m.hidden=!m.hidden;$("sndbtn").setAttribute("aria-expanded",!m.hidden)};
+$("mute").onclick=()=>Snd.set("mute",!Snd.vol.mute);
+for(const k of["music","amb","sfx"])$("v_"+k).oninput=e=>Snd.set(k,+e.target.value);
+
+/* ---------- assets ---------- */
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error("โหลดไม่ได้: "+(src.startsWith("data:")?"ไฟล์ที่เลือก":src)));i.src=src});
+function keyOut(img){
+  const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+  const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data,w=c.width,h=c.height;
+  // Key the bright and shaded chroma, including antialiased dark green edges.
+  for(let i=0;i<p.length;i+=4){
+    const r=p[i],G=p[i+1],b=p[i+2],m=Math.max(r,b),excess=G-m;
+    if((excess>=8&&(G>=m*1.10||excess>=16))||(m<=12&&excess>3)){
+      p[i]=p[i+1]=p[i+2]=p[i+3]=0;
+    }else if(excess>0){
+      // Neutralize weak residual green spill without lowering the sprite resolution.
+      p[i+1]=m;
+    }
+  }
+  x.putImageData(d,0,0);return{c,p,w,h};
+}
+/* เส้นตัดช่อง: คอลัมน์ว่างที่สุดใกล้เส้นกริด กันแขนหรือรองเท้าขาด */
+function cuts(k,n,y0,y1){
+  const out=[0],cw=k.w/n;
+  for(let j=1;j<n;j++){
+    const mid=Math.round(j*cw);let best=mid,score=1e9;
+    for(let X=Math.round(mid-cw*.12);X<=mid+cw*.12;X++){
+      let s=0;for(let y=y0;y<y1;y++)if(k.p[(y*k.w+X)*4+3])s++;
+      s+=Math.abs(X-mid)/1e4;if(s<score){score=s;best=X}
+    }
+    out.push(best);
+  }
+  out.push(k.w);return out;
+}
+function frames(k,cols,rows){
+  const res=[];
+  for(let r=0;r<rows;r++){
+    const y0=Math.round(r*k.h/rows),y1=Math.round((r+1)*k.h/rows),xs=cuts(k,cols,y0,y1);
+    for(let j=0;j<cols;j++){
+      let l=1e9,t=1e9,R=-1,B=-1;
+      for(let y=y0;y<y1;y++)for(let x=xs[j];x<xs[j+1];x++)if(k.p[(y*k.w+x)*4+3]>40){l=Math.min(l,x);R=Math.max(R,x);t=Math.min(t,y);B=Math.max(B,y)}
+      if(R<0)throw Error("ไม่พบตัวละครในช่องภาพ");
+      let sum=0,n=0;for(let y=t;y<t+(B-t)*.35;y++)for(let x=l;x<=R;x++)if(k.p[(y*k.w+x)*4+3]>40){sum+=x;n++}
+      let fl=R,fr=l;for(let y=Math.round(B-(B-t)*.08);y<=B;y++)for(let x=l;x<=R;x++)if(k.p[(y*k.w+x)*4+3]>40){fl=Math.min(fl,x);fr=Math.max(fr,x)}
+      res.push({img:k.c,fl:fl-l,fr:fr-l,x:l,y:t,w:R-l+1,h:B-t+1,cx:sum/n-l});
+    }
+  }
+  return res;
+}
+async function init(src){
+  try{
+    const[bg,sp,wk]=await Promise.all([load(src.bg),load(src.sp),load(src.wk)]);
+    A={bg,sp:frames(keyOut(sp),3,2),wk:frames(keyOut(wk),4,1)};
+    if(location.hash==="#from-s00"){history.replaceState(null,"",location.pathname);return fromScene0()}
+    title();
+  }catch(e){uploader(e)}
+}
+function uploader(e){
+  const sec=e&&e.name==="SecurityError";
+  screen(`<p><b>โหลดภาพไม่สำเร็จ</b></p><p>${sec?"เบราว์เซอร์ไม่อนุญาตให้ประมวลผลภาพเมื่อเปิดจากเครื่องโดยตรง":e.message}</p><p>เลือกไฟล์ภาพจริงทั้ง 3 ไฟล์</p>`+
+  Object.entries(PATHS).map(([k,n])=>`<label>${n} <input type="file" accept="image/*" id="f_${k}"></label>`).join("")+`<button id="use">โหลดภาพที่เลือก</button><p id="err"></p>`);
+  $("use").onclick=async()=>{
+    const ks=Object.keys(PATHS),fs=ks.map(k=>$("f_"+k).files[0]);
+    if(fs.some(f=>!f)){$("err").textContent="กรุณาเลือกให้ครบ 3 ไฟล์";return}
+    const urls=await Promise.all(fs.map(f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)})));
+    init(Object.fromEntries(ks.map((k,i)=>[k,urls[i]])));
+  };
+}
+
+/* ---------- state ---------- */
+const fresh=()=>({stage:"start",x:.48,dir:-1,mode:"title",target:null,then:null,moving:false,pose:0,sky:0,rain:false,curiosity:0,family:0,courage:0,clue:false,choices:[]});
+S=fresh();
+function save(){try{const{stage,curiosity,family,courage,clue,choices}=S;localStorage.setItem(KEY,JSON.stringify({stage,curiosity,family,courage,clue,choices}))}catch(e){}}
+function saved(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&["altar","end"].includes(v.stage)?v:null}catch(e){return null}}
+function screen(html){$("screen").innerHTML=html;$("screen").hidden=false}
+function reset(){
+  Snd.stopAll();walkMs=0;lastStep=-1;footVariant=0;$("snd").hidden=false;$("mix").hidden=true;
+  $("box").classList.remove("cine");$("tag").hidden=false;
+  gen++;advance=null;held={};S=fresh();
+  $("box").hidden=$("hint").hidden=$("top").hidden=true;$("tag").style.opacity=0;
+  for(const id of["fade","flash"]){$(id).style.transition="none";$(id).style.opacity=0}
+}
+function title(){
+  reset();const old=saved();
+  screen(`<h1>THONBURI</h1><p>ธนบุรี สายเลือดข้ามกาล</p><p>กรุงเทพมหานคร • พ.ศ. 2569</p><button id="go">เริ่มเรื่อง</button>`+(old?`<button id="cont">${old.stage==="end"?"ดูตอนจบฉาก 1":"เล่นต่อ"}</button>`:""));
+  $("go").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}Snd.music("warm",2);begin()};
+  if(old)$("cont").onclick=()=>{Object.assign(S,old);S.stage==="end"?ending():(S.sky=1,S.rain=true,S.flashed=true,Snd.music("mystery",2),begin())};
+}
+function begin(){$("screen").hidden=true;$("top").hidden=false;explore()}
+function explore(){
+  S.mode="explore";S.pose=0;S.target=null;S.then=null;$("box").hidden=true;$("hint").hidden=false;
+  $("hint").textContent=(S.stage==="start"?"กลับจากโรงเรียนแล้ว เดินไปหาคุณตา":"ไปดูมีดที่โต๊ะหมู่บูชา")+" • ←→ / A D / แตะ • E";
+}
+
+/* ---------- dialogue ---------- */
+function show(who,text){
+  S.mode="talk";S.moving=false;S.target=null;held={};
+  $("box").hidden=false;$("hint").hidden=true;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;
+}
+function say(who,text,pose){
+  show(who,text);const next=pose??(who==="คุณตา"?1:0);if(next===2&&S.pose!==2)Snd.sfx("sfx-book");S.pose=next;$("next").hidden=false;$("next").focus();
+  const my=gen;lock=performance.now()+180;
+  return new Promise(ok=>advance=()=>{if(performance.now()<lock||my!==gen)return;advance=null;ok()});
+}
+function choose(list,who="ตัวเอก",text="จะพูดหรือทำอะไรดี"){
+  show(who,text);S.pose=0;advance=null;$("next").hidden=true;
+  const my=gen,at=performance.now()+300;
+  return new Promise(ok=>{
+    list.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;
+      b.onclick=()=>{if(performance.now()<at||my!==gen)return;S.choices.push(t);$("choices").textContent="";ok(i)};
+      $("choices").append(b)});
+    $("choices").firstChild.focus();
+  });
+}
+const T="คุณตา",M="ตัวเอก",N="บรรยาย";
+async function grandpa(){
+  S.dir=-1;
+  if(S.stage!=="start"){await say(T,"ไปดูมีดที่โต๊ะหมู่บูชาสิลูก");return explore()}
+  await say(T,"กลับมาแล้วรึ วันนี้เป็นอย่างไรบ้าง");
+  await say(M,"วันนี้เรียนเรื่องกรุงธนบุรีมาครับตา");
+  await say(T,"จำได้ไหม ตาเคยเล่าเรื่องมีดเล่มนั้นให้ฟัง");
+  await say(T,"เมื่อก่อนตาเองก็ไม่เข้าใจว่าทำไมของเล่มนี้ถึงถูกเก็บไว้ตลอดมา");
+  await say(M,"แล้วทำไมตาถึงอยากให้ผมดูวันนี้ครับ");
+  const a=await choose(["ผมอยากรู้เรื่องต้นตระกูลครับ","ตาเล่าให้ผมฟังหน่อยสิครับ","ผมขอไปเปลี่ยนชุดก่อนได้ไหมครับ"]);
+  if(a===0)S.curiosity++;if(a===1)S.family++;
+  await say(T,["ช่างสงสัยเหมือนเขาเลย","นั่งใกล้ ๆ ตาสิ","ได้ แต่คืนนี้ตาอยากให้เจ้าเห็นอะไรสักอย่าง"][a]);
+  await say(T,"ไม่มีใครรู้ชื่อเดิมเขา รู้เพียงว่าเขาปรากฏตัวในวันที่บ้านเมืองกำลังพินาศ",2);
+  await say(M,"แล้วเขามาจากไหนครับ",2);
+  await say(T,"เขาบอกว่าเขามาจากที่ที่พวกเรายังไปไม่ถึง",2);
+  if(await choose(["ถามตาเรื่องสัญลักษณ์","ถามตาเรื่องมีด"])===0){
+    S.clue=true;await say(T,"รอยบนด้ามมีดน่ะรึ ดูให้ดี แล้วจำเอาไว้",1);
+  }else{
+    S.courage++;await say(T,"มีดเล่มนั้นอยู่กับบ้านเรามานาน อย่ากลัวที่จะมองมัน",1);
+  }
+  await say(T,"ไปดูมีดที่โต๊ะหมู่บูชาสิ");
+  S.stage="altar";save();
+  S.rain=true;flashAt=performance.now()+1800;Snd.music("mystery",6);
+  await say(N,"ท้องฟ้าค่อย ๆ มืดลง ฝนเริ่มตก เสียงฟ้าร้องดังมาแต่ไกล",0);
+  explore();
+}
+async function altar(){
+  S.dir=1;
+  await say(N,"ด้ามมีดสีดำมีรอยสลักที่คุ้นตา ราวกับเคยเห็นที่ไหนมาก่อน",0);
+  for(;;){
+    const c=await choose(["แตะด้ามมีด","ถามตาก่อน","ถอยออกมา"],N,"มีดวางสงบอยู่ตรงหน้า");
+    if(c===2)return explore();
+    if(c===0)break;
+    await say(T,"ระวังให้ดีลูก");
+  }
+  const my=gen;S.mode="cut";S.pose=0;$("box").hidden=true;
+  const fx=(id,o,sec)=>{const s=$(id).style;s.transition=`opacity ${sec}s`;s.opacity=o};
+  const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
+  $("top").hidden=$("hint").hidden=$("tag").hidden=true;
+  Snd.sfx("sfx-blade");
+  fx("flash",.95,.15);await wait(350);if(my!==gen)return;
+  fx("flash",0,.8);fx("fade",1,1.4);Snd.sfx("sfx-past");Snd.music(null,2);await wait(1600);if(my!==gen)return;
+  $("box").classList.add("cine");
+  await say(N,"แสงวาบขึ้นตรงรอยสลัก มือของเขาเย็นเฉียบ",0);
+  await say(N,"เสียงโลหะกระทบกัน เสียงผู้คนตะโกน และเสียงกลองศึก ดังแว่วมาจากความมืด…",0);
+  S.stage="end";save();ending();
+}
+function ending(){
+  S.mode="end";S.stage="end";Snd.music(null,2);$("snd").hidden=true;$("tag").hidden=true;$("box").classList.remove("cine");$("box").hidden=$("hint").hidden=$("top").hidden=true;$("tag").style.opacity=0;
+  screen(`<p>ฉากที่ 1 — มรดกที่ถูกลืม • สิ้นสุดฉาก</p><button id="re">เล่นใหม่</button>`);
+  $("re").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}title()};
+}
+
+/* ---------- input ---------- */
+const nearG=()=>S.x<=.37,nearA=()=>S.x>=.49;
+function interact(){
+  if(S.mode!=="explore")return;
+  if(nearG())grandpa();else if(nearA()&&S.stage==="altar")altar();
+}
+function walkTo(x,then){S.target=Math.max(MIN,Math.min(MAX,x));S.then=then||null}
+cv.addEventListener("pointerdown",e=>{
+  if(S.mode==="talk"){advance&&advance();return}
+  if(S.mode!=="explore")return;
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(x<.27&&y>.35)walkTo(.32,grandpa);
+  else if(x>.6&&y>.36){walkTo(MAX,S.stage==="altar"?altar:null)}
+  else walkTo(x);
+});
+$("box").addEventListener("click",e=>{if(!e.target.closest("#choices"))advance&&advance()});
+addEventListener("keydown",e=>{
+  if(e.target.closest&&e.target.closest("#snd"))return;
+  if(["ArrowLeft","KeyA","ArrowRight","KeyD"].includes(e.code)&&S.mode==="explore"){held[e.code]=1;S.target=null;S.then=null;e.preventDefault()}
+  const opts=[...$("choices").children];
+  if(S.mode==="talk"&&opts.length&&e.code.startsWith("Arrow")){
+    const d=/Left|Up/.test(e.code)?-1:1;opts[(opts.indexOf(document.activeElement)+d+opts.length)%opts.length].focus();e.preventDefault();return;
+  }
+  if(e.repeat){if(e.key==="Enter")e.preventDefault();return}
+  if(e.code==="KeyE")interact();
+  if((e.key==="Enter"||e.code==="Space")&&S.mode==="talk"&&advance){e.preventDefault();advance()}
+});
+addEventListener("keyup",e=>delete held[e.code]);
+addEventListener("blur",()=>held={});
+$("again").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}title()};
+$("full").onclick=()=>{const d=document;d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.()?.catch(()=>{})};
+
+/* ---------- render ---------- */
+function sprite(f,x,h,flip){
+  const k=h/f.h;g.save();g.translate(x,FLOOR);if(flip)g.scale(-1,1);
+  g.drawImage(f.img,f.x,f.y,f.w,f.h,-f.cx*k,-h,f.w*k,h);g.restore();
+}
+function shadow(x,y,rx,alpha=.42){
+  g.save();g.translate(x,y);g.scale(rx,rx*.17);
+  const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,`rgba(30,12,4,${alpha})`);q.addColorStop(.55,`rgba(30,12,4,${alpha*.55})`);q.addColorStop(1,"rgba(30,12,4,0)");
+  g.fillStyle=q;g.beginPath();g.arc(0,0,1,0,7);g.fill();g.restore();
+}
+const DROPS=Array.from({length:230},()=>{const z=Math.random();return{x:Math.random(),y:Math.random(),v:.55+z*.55+Math.random()*.2,l:8+z*20+Math.random()*7,a:.14+z*.34,w:.7+z*1.1}});
+function rain(t,amount){
+  g.save();g.beginPath();
+  g.rect(.289*W,.099*H,.336*W,.645*H);g.rect(.625*W,.099*H,.086*W,.58*H);g.clip();
+  g.lineCap="round";
+  for(const d of DROPS){
+    const span=.72*H,p=(d.y*span+t*d.v)%span,x=.28*W+((d.x*.46*W-p*.16)%(.46*W)+.46*W)%(.46*W),y=.07*H+p;
+    g.strokeStyle=`rgba(220,232,255,${d.a*amount})`;g.lineWidth=d.w;g.beginPath();g.moveTo(x,y);g.lineTo(x-d.l*.16,y+d.l);g.stroke();
+  }
+  g.restore();
+}
+function tick(t){
+  requestAnimationFrame(tick);
+  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(!A)return;
+  let v=0;
+  if(S.mode==="explore"){
+    v=(held.ArrowRight||held.KeyD?1:0)-(held.ArrowLeft||held.KeyA?1:0);
+    if(!v&&S.target!==null){
+      const d=S.target-S.x;
+      if(Math.abs(d)<.005){S.target=null;const f=S.then;S.then=null;f&&f()}else v=Math.sign(d);
+    }
+    if(S.mode==="explore"){
+      const nx=Math.max(MIN,Math.min(MAX,S.x+v*.16*dt));
+      S.moving=nx!==S.x;S.x=nx;if(v)S.dir=v;
+    }
+  }
+  const tag=$("tag"),who=S.mode==="explore"?(nearG()?"g":nearA()?"a":""):"";
+  if(who){
+    tag.textContent=who==="g"?"คุณตา • กด E หรือแตะ":S.stage==="altar"?"โต๊ะหมู่บูชา • กด E หรือแตะ":"โต๊ะหมู่บูชา • คุยกับตาก่อน";
+    tag.style.left=who==="g"?"15%":"76%";tag.style.top=who==="g"?"31%":"29%";
+  }
+  tag.style.opacity=who?1:0;
+  S.sky=Math.max(0,Math.min(1,S.sky+(S.rain?dt:-dt)/5));
+  const dusk=S.sky*S.sky*(3-2*S.sky);
+  g.clearRect(0,0,W,H);g.drawImage(A.bg,0,0,W,H);
+  if(S.rain)rain(t,dusk);
+  const gh=.56*H,gp=A.sp[S.pose],g0=A.sp[0],gk=gh/g0.h;
+  const gx=.15*W-g0.w*gk/2;
+  for(const[dx,dy,rx]of[[19,-21,13],[68,-21,13],[111,-2,17],[180,-3,58]])shadow(gx+dx*gk,FLOOR+dy*gk,rx*gk);
+  g.drawImage(gp.img,gp.x,gp.y,gp.w,gp.h,.15*W-g0.w*gk/2,FLOOR-gh,gp.w*gh/gp.h,gh);
+  const walking=S.moving&&S.mode==="explore";
+  if(!walking){walkMs=0;lastStep=-1}else{walkMs+=dt*1000}
+  const step=Math.floor(walkMs/200)%4,hf=walking?A.wk[step]:A.sp[3],flip=walking?S.dir>0:S.dir<0,hk=.6*H/hf.h;
+  // Play one real heel-to-toe Foley sample per planted foot, in alternating variations.
+  if(walking&&step%2===0&&step!==lastStep){
+    lastStep=step;Snd.sfx("sfx-footstep",footVariant*.4,.395);footVariant=(footVariant+1)%4;
+  }
+  shadow(S.x*W+((hf.fl+hf.fr)/2-hf.cx)*hk*(flip?-1:1),FLOOR-4,(hf.fr-hf.fl)*hk/2+16);
+  sprite(hf,S.x*W,.6*H,flip);
+  if(dusk>0){
+    const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,"rgb(72,92,160)");q.addColorStop(.6,"rgb(122,126,178)");q.addColorStop(1,"rgb(104,100,142)");
+    g.save();g.globalCompositeOperation="multiply";g.globalAlpha=.88*dusk;g.fillStyle=q;g.fillRect(0,0,W,H);g.restore();
+  }
+  if(S.rain){
+    if(!S.flashed&&t>=flashAt){S.flashed=true;Snd.sfx("sfx-thunder")}
+    const a=t-flashAt;
+    if(a>0&&a<260&&!matchMedia("(prefers-reduced-motion:reduce)").matches){g.fillStyle=`rgba(225,235,255,${.3*(1-a/260)})`;g.fillRect(0,0,W,H)}
+  }
+}
+requestAnimationFrame(tick);
+Snd.init();for(const k in Snd.vol)if(k!=="mute")$("v_"+k).value=Snd.vol[k];
+function fromScene0(){
+  try{localStorage.removeItem(KEY)}catch(e){}
+  reset();Snd.music("warm",2);begin();
+  const b=document.createElement("button");b.textContent="▶ เปิดเสียง";
+  b.style.cssText="position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:5";
+  b.onclick=()=>{Snd.wake();b.remove()};
+  setTimeout(()=>{if(!Snd.ctx||Snd.ctx.state==="running")return;document.body.append(b);Snd.ctx.addEventListener("statechange",()=>{if(Snd.ctx.state==="running")b.remove()})},600);
+}
+init(PATHS);
+</script>
+</body>
+</html>
