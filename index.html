@@ -53,7 +53,7 @@ const I={},S={mode:"title",x:420,dir:1,cam:0,target:null,then:null,moving:false,
 const held={left:false,right:false};
 let NAME="";try{NAME=localStorage.getItem("thonburi_player_name")||""}catch(e){}
 if(!NAME)try{NAME=sessionStorage.getItem("thonburi_player_name")||""}catch(e){}
-const clearProgress=()=>{for(const k of["thonburi_s00","thonburi_s01"])try{localStorage.removeItem(k)}catch(e){}};let advance=null,lock=0,last=0;
+const clearProgress=()=>{for(const k of["thonburi_s00","thonburi_s01","thonburi_s001"])try{localStorage.removeItem(k)}catch(e){}};let advance=null,lock=0,last=0;
 
 /* เสียง: ใช้ไฟล์จริงเท่านั้น ไฟล์ที่ยังไม่มีจะเงียบ */
 let vol={music:70,amb:60,sfx:80,mute:false};try{Object.assign(vol,JSON.parse(localStorage.getItem("thonburi_audio"))||{})}catch(e){}
@@ -127,7 +127,7 @@ function enter(){
   try{localStorage.setItem("thonburi_s00",JSON.stringify({readNews:S.readNews,talked:S.talked,choices:S.choices}))}catch(e){}
   $("fade").style.opacity=1;
   const m=AU.music,v=m.volume;let k=10;const t=setInterval(()=>{m.volume=v*--k/10;if(k<=0)clearInterval(t)},100);
-  setTimeout(()=>location.href="scene1.html#from-s00",1350);
+  setTimeout(()=>location.href="scene0-1.html#from-s00",1350);
 }
 function nearest(){
   if(S.x>DOOR-190)return{label:"เข้าบ้าน (E)",x:DOOR-60,go:enter};

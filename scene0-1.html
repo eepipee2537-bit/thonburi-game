@@ -1,0 +1,233 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THONBURI — ฉาก 0.1 ห้องกินข้าว</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0705;overflow:hidden;color:#f6eedd;font-family:"Noto Serif Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage,#ui{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#ui{pointer-events:none;font-size:clamp(12px,1.7vw,22px);line-height:1.5}
+button{font:inherit;color:inherit;background:#1a120ce6;border:1px solid #c9a45a99;border-radius:6px;padding:.3em .9em;cursor:pointer;pointer-events:auto;touch-action:manipulation;min-width:40px}
+button:focus-visible{outline:2px solid #a9c4a0}
+#hint{position:absolute;left:1%;top:1.5%;background:#080604c0;padding:.1em .8em;font-size:.85em;max-width:62%}
+#top{position:absolute;right:1%;top:1.5%;display:flex;gap:.4em;font-size:.8em}
+.pad{position:absolute;bottom:2%;font-size:1.3em;min-height:44px;touch-action:none}
+#left{left:1%}#right{left:calc(1% + 3.6em)}#act{right:1%}#phonebtn{right:1%;bottom:calc(2% + 3.6em)}
+.spot{position:absolute;transform:translateX(-50%);font-size:.75em}
+#spotT{left:58%;top:47%}#spotD{left:90%;top:38%}
+#box{position:absolute;left:15%;right:15%;top:8%;background:#080604e6;border-top:1px solid #c9a45a;padding:.7em 1.3em;pointer-events:auto}
+#who{color:#f0c96a;font-weight:700}#next{float:right}
+#notify{position:absolute;left:50%;top:7%;transform:translateX(-50%);width:min(80%,26em);text-align:left;background:#1f261cf2;border-color:#8fae85;animation:drop .35s}
+@keyframes drop{from{opacity:0;margin-top:-30px}}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:9}
+#phone{position:fixed;right:5vw;top:2dvh;height:96dvh;width:min(400px,48vw);display:flex;flex-direction:column;background:#171310;border:8px solid #050403;border-radius:30px;box-shadow:0 0 0 2px #5a4a36,0 20px 60px #000c;overflow:hidden;font-size:15px;animation:rise .45s;z-index:5}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+#bar{display:flex;justify-content:space-between;padding:4px 16px;font-size:12px;color:#c9bda8}
+#head{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #3a3026}
+#title{flex:1;font-weight:700}#head button{border:0;background:none;min-height:40px}
+#body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+.row{display:flex;gap:10px;align-items:center;text-align:left;width:100%;flex:none;padding:10px;background:#221c16}
+.row>span:nth-child(2){flex:1;min-width:0}.row small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b9ad98}
+.av{width:40px;height:40px;flex:none;border-radius:50%;background:#53684c;display:grid;place-items:center}
+.badge{background:#8fae85;color:#10150e;border-radius:20px;padding:0 7px;font-size:12px;font-weight:700}
+.msg{max-width:85%;align-self:flex-start;background:#2b241d;padding:7px 11px;border-radius:14px 14px 14px 3px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg small{display:block;font-size:11px;color:#a9c4a0}.msg i{display:block;font-size:10px;color:#a89c89;text-align:right;font-style:normal}
+.me{align-self:flex-end;background:#3f5539;border-radius:14px 14px 3px 14px}
+.typing{letter-spacing:4px;animation:blink 1s infinite alternate}@keyframes blink{to{opacity:.3}}
+#opts{flex:none;display:flex;flex-direction:column;gap:6px;padding:0 10px}#opts button{text-align:left;background:#2a3526;border-color:#8fae8577}
+#compose{flex:none;display:flex;gap:6px;padding:10px}
+#draft{flex:1;min-height:40px;background:#0e0b09;border:1px solid #4a3e30;border-radius:20px;padding:7px 14px}
+#send{background:#8fae85;color:#10150e;border-radius:20px}#send:disabled{opacity:.4}
+[hidden]{display:none!important}
+@media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{left:3%;right:3%;top:auto;bottom:80px}.spot{display:none}#phone{inset:0;width:100%;height:100dvh;border:0;border-radius:0}}
+</style></head><body>
+<div id="stage"><canvas id="cv" width="1600" height="900" aria-label="ห้องกินข้าว"></canvas></div>
+<div id="ui">
+<div id="hint"></div><div id="top"><button id="audio" hidden>▶ เปิดเสียง</button><button id="again">เริ่มใหม่</button><button id="mute"></button></div>
+<button class="spot" id="spotT">โต๊ะอาหาร</button><button class="spot" id="spotD">ระเบียง</button>
+<button class="pad" id="left" aria-label="เดินซ้าย">◀</button><button class="pad" id="right" aria-label="เดินขวา">▶</button>
+<button class="pad" id="phonebtn" aria-label="เปิดโทรศัพท์" hidden></button><button class="pad" id="act" hidden></button>
+<button id="notify" hidden></button>
+<div id="box" hidden><div id="who"></div><div id="text" aria-live="polite"></div><button id="next">ถัดไป</button></div>
+</div>
+<div id="phone" role="dialog" aria-label="มือถือ" hidden><div id="bar"><span>17:25</span><span>▮▮▮ 78%</span></div>
+<div id="head"><button id="back" aria-label="กลับไปรายการแชท">‹</button><span id="title"></span><button id="pmute" aria-label="เปิดปิดเสียง"></button><button id="close" aria-label="ปิดมือถือ">✕</button></div>
+<div id="body"></div><div id="opts"></div><div id="compose"><div id="draft" aria-live="off"></div><button id="send">ส่ง</button></div></div>
+<div id="fade"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,FEET=.94*H,TALL=.39*H,KEY="thonburi_s001";
+let NAME="";try{NAME=localStorage.getItem("thonburi_player_name")||""}catch(e){}
+if(!NAME)try{NAME=sessionStorage.getItem("thonburi_player_name")||""}catch(e){}
+NAME=NAME.trim();if(!NAME)location.replace("./index.html");
+
+/* บันทึกความคืบหน้า */
+const fresh={inspected:false,started:false,round:0,choices:[],queue:[],mom:[],motherDone:false,groupRead:false,groupReply:false,unreadMom:0};
+let P={...fresh,choices:[],queue:[],mom:[]};try{Object.assign(P,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+
+/* บทแชท */
+const ROUNDS=[
+ [["ถึงแล้วครับ กำลังดูว่ามีอะไรกิน",["หิวล่ะสิ แม่ว่าแล้ว"]],["ถึงแล้วครับแม่ แม่กลับกี่โมงครับ",["น่าจะค่ำ ๆ นะลูก ไม่ต้องรอแม่"]]],
+ [["แล้วตากินข้าวหรือยังครับ",["ยังมั้ง ชวนตากินด้วยนะ"]],["โอเคครับแม่ เดี๋ยวผมหาอะไรกิน",["จ้ะ กินให้อิ่มนะ"]]],
+ [["ได้ครับ เดี๋ยวผมไปคุยกับตา",["ขอบใจนะลูก มีอะไรก็บอกแม่นะ"]],["ตาเป็นอะไรหรือเปล่าครับ ผมจะไปดูให้",["แม่ก็ไม่แน่ใจ ไปดูแล้วบอกแม่ด้วยนะ"]]]];
+const AFTER=[["แม่ออกมาทำธุระ กับข้าวอยู่ใต้ฝาชีบนโต๊ะนะลูก"],["เออ วันนี้ตาดูแปลก ๆ นะ","ตั้งแต่เช้าพูดถึงแต่เรื่องมีดเล่มนั้น แล้วก็เอ่ยถึงใครบางคนที่แม่ไม่รู้จัก","ลองเดินไปคุยกับตาที่ระเบียงให้แม่หน่อยนะลูก"],[]];
+const GROUP=[["ครูไอซ์","นักเรียนทุกคนครับ งานรายงานวิชาประวัติศาสตร์ หัวข้อกรุงธนบุรีและความสำคัญต่อประวัติศาสตร์ไทย ให้ค้นคว้าจากแหล่งที่เชื่อถือได้ จะสัมภาษณ์คนในครอบครัวเพิ่มเติมก็ได้ ส่งสัปดาห์หน้า"],["มิน","รับทราบค่ะครู"],["ภพ","รับทราบครับครู"],["ข้าวหอม","เดี๋ยวเราแบ่งหัวข้อกันนะ"]];
+const ACK="รับทราบครับครู";
+
+/* เสียง: ไฟล์เดิมเท่านั้น */
+let vol={music:70,amb:60,sfx:80,mute:false};try{Object.assign(vol,JSON.parse(localStorage.getItem("thonburi_audio"))||{})}catch(e){}
+const loop=(f,v)=>{const a=new Audio(f);a.loop=true;a.volume=v;return a};
+const music=loop("music-warm.mp3",.45*vol.music/100),amb=loop("ambience-evening.mp3",.3*vol.amb/100),click=new Audio("sfx-click.mp3");click.volume=.5*vol.sfx/100;
+const AC=window.AudioContext||window.webkitAudioContext,ac=AC?new AC():null;let stepBuf=null,stepN=0,gain=null;
+if(ac){gain=ac.createGain();gain.gain.value=.45*vol.sfx/100;gain.connect(ac.destination);
+ fetch("s00-footsteps.wav").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).then(b=>{if(b.duration>=3.19)stepBuf=b}).catch(()=>{})}
+function sound(){ac&&ac.resume().catch(()=>{});for(const a of[music,amb])if(a.paused)a.play().then(()=>$("audio").hidden=true).catch(()=>$("audio").hidden=false)}
+function muted(){for(const a of[music,amb,click])a.muted=vol.mute;$("mute").textContent=vol.mute?"🔇 เปิดเสียง":"🔊 ปิดเสียง";$("pmute").textContent=vol.mute?"🔇":"🔊"}
+function step(){if(!stepBuf||vol.mute||ac.state!=="running")return;const s=ac.createBufferSource();s.buffer=stepBuf;s.connect(gain);s.start(0,(stepN++%8)*.4,.33)}
+$("mute").onclick=$("pmute").onclick=()=>{vol.mute=!vol.mute;muted();try{localStorage.setItem("thonburi_audio",JSON.stringify(vol))}catch(e){}};
+for(const ev of["pointerdown","keydown"])addEventListener(ev,sound,true);
+addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.classList.contains("pad")&&!vol.mute){click.currentTime=0;click.play().catch(()=>{})}},true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){music.pause();amb.pause()}else sound()});
+muted();
+
+/* โลก */
+const S={x:.12,dir:1,mode:"explore",target:null,then:null,moving:false,z:1,dist:0,frame:-1},held={left:false,right:false};
+let advance=null,view="list",drafts={},typer={},last=0;
+const img=s=>{const i=new Image();i.src=s;return i};
+const bg=img("s001-dining.jpg"),phonePose=img("s001-phone.png"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
+for(const i of[bg,phonePose,idle,...walk])i.onerror=()=>{$("hint").textContent="โหลดภาพไม่สำเร็จ: "+i.src.split("/").pop()};
+
+function think(lines,done){
+  S.mode="think";S.moving=false;S.target=S.then=null;held.left=held.right=false;let n=0;
+  const show=()=>{$("box").hidden=false;$("who").textContent=NAME+" (คิด)";$("text").textContent=lines[n];$("next").focus()};
+  let lock=performance.now()+200;
+  advance=()=>{if(performance.now()<lock)return;lock=performance.now()+200;if(++n<lines.length)show();else{advance=null;$("box").hidden=true;S.mode="explore";done&&done()}};
+  show();
+}
+function inspect(){
+  if(P.inspected)return think(["กับข้าวอยู่ใต้ฝาชีบนโต๊ะ"]);
+  think(["มีอะไรกินบ้างนะ... หิวจัง","แม่คงเตรียมกับข้าวไว้ให้แล้ว"],()=>{P.inspected=true;startChat()});
+}
+function startChat(){
+  if(!P.started){P.started=true;P.queue=["ถึงบ้านหรือยัง "+NAME+"?"];save()}
+  S.mode="notify";$("notify").textContent="💬 แม่ • 17:25 — ถึงบ้านหรือยัง "+NAME+"?";$("notify").hidden=false;
+  setTimeout(()=>{if(S.mode==="notify")openPhone("mom")},1800);
+}
+function door(){
+  if(!P.motherDone)return think(["ยังคุยกับแม่ไม่เสร็จ ตอบแม่ก่อนแล้วค่อยออกไประเบียง"]);
+  S.mode="leave";save();$("fade").style.opacity=1;setTimeout(()=>location.href="scene1.html#from-s00",1300);
+}
+
+/* มือถือ */
+function openPhone(chat){S.mode="phone";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("notify").hidden=true;$("box").hidden=true;$("phone").hidden=false;view=chat||"list";render();$("close").focus()}
+function closePhone(){$("phone").hidden=true;S.mode="explore"}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function bubble(who,text,me){const m=el("div","msg"+(me?" me":""));if(who)m.append(el("small","",who));m.append(el("span","",text),el("i","","17:25"));return m}
+function render(){
+  if($("phone").hidden)return;
+  if(view==="mom"){P.unreadMom=0;save()}if(view==="group"&&!P.groupRead){P.groupRead=true;save()}
+  const b=$("body"),o=$("opts");b.textContent="";o.textContent="";
+  $("back").hidden=view==="list";$("compose").hidden=view==="list";
+  $("title").textContent=view==="list"?"ข้อความ":view==="mom"?"แม่":"กลุ่มประวัติศาสตร์";
+  if(view==="list"){
+    const last=P.mom[P.mom.length-1];
+    for(const[id,icon,name,preview,n]of[["mom","แม่","แม่",last?last.t:"กำลังพิมพ์…",P.unreadMom],["group","ป","กลุ่มประวัติศาสตร์",P.groupReply?ACK:"ข้าวหอม: เดี๋ยวเราแบ่งหัวข้อกันนะ",P.groupRead?0:GROUP.length]]){
+      const r=el("button","row"),mid=el("span");r.id="chat-"+id;mid.append(el("b","",name),el("small","",preview));r.append(el("span","av",icon),mid);if(n)r.append(el("span","badge",n));r.onclick=()=>{view=id;render()};b.append(r);
+    }
+    return;
+  }
+  if(view==="mom"){
+    for(const m of P.mom)b.append(bubble("",m.t,m.me));
+    if(P.queue.length)b.append(el("div","msg typing","•••"));
+    if(P.motherDone)b.append(el("small","","ปิดมือถือ (✕ / Esc) แล้วเดินไปประตูระเบียง"));
+  }else{
+    for(const[w,t]of GROUP)b.append(bubble(w,t));
+    if(P.groupReply)b.append(bubble("",ACK,true));
+  }
+  const list=view==="mom"?(P.started&&!P.queue.length&&P.round<3?ROUNDS[P.round].map(r=>r[0]):[]):(P.groupReply?[]:[ACK]);
+  for(const t of list){const d=drafts[view],c=el("button","",t);c.setAttribute("aria-pressed",String(d?.full===t));c.onclick=()=>type(view,t);o.append(c)}
+  composer();b.scrollTop=b.scrollHeight;
+}
+function composer(){const d=drafts[view];$("draft").textContent=d?d.shown:"";$("send").disabled=!d||d.shown!==d.full}
+function type(chat,full){
+  clearInterval(typer[chat]);
+  const chars=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter("th").segment(full)].map(s=>s.segment):[...full];
+  const d=drafts[chat]={full,shown:""};let n=0;render();
+  typer[chat]=setInterval(()=>{d.shown+=chars[n++];if(n>=chars.length){clearInterval(typer[chat]);if(view===chat){composer();$("send").focus()}}else if(view===chat)composer()},35);
+}
+function send(){
+  const d=drafts[view];if(!d||d.shown!==d.full)return;delete drafts[view];
+  if(view==="group")P.groupReply=true;
+  else{const i=ROUNDS[P.round].findIndex(r=>r[0]===d.full);if(i<0)return render();P.mom.push({t:d.full,me:true});P.choices.push(i);P.queue=[...ROUNDS[P.round][i][1],...AFTER[P.round]];P.round++}
+  save();render();
+}
+/* ข้อความแม่เดินต่อเสมอ แม้อยู่แชทอื่นหรือปิดมือถือ */
+setInterval(()=>{
+  if(!P.queue.length||document.hidden||S.mode==="notify")return;
+  P.mom.push({t:P.queue.shift()});if($("phone").hidden||view!=="mom")P.unreadMom++;
+  if(P.round===3&&!P.queue.length)P.motherDone=true;
+  save();render();
+},1300);
+$("send").onclick=send;$("close").onclick=closePhone;$("back").onclick=()=>{view="list";render()};
+$("notify").onclick=()=>openPhone("mom");$("phonebtn").onclick=()=>{if(S.mode==="explore")openPhone(P.unreadMom?"mom":"list")};
+
+/* ควบคุม */
+const nearT=()=>Math.abs(S.x-.5)<.06,nearD=()=>S.x>.84;
+function interact(){if(S.mode!=="explore")return;if(nearD())door();else if(nearT())inspect()}
+function walkTo(x,then){if(S.mode!=="explore")return;S.target=Math.max(.08,Math.min(.92,x));S.then=then||null}
+cv.addEventListener("pointerdown",e=>{
+  if(advance)return advance();
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(x>.84&&y>.25)walkTo(.9,door);else if(x>.48&&x<.79&&y>.5&&y<.8)walkTo(.5,inspect);else if(y>.55)walkTo(x);
+});
+$("spotT").onclick=()=>walkTo(.5,inspect);$("spotD").onclick=()=>walkTo(.9,door);$("act").onclick=interact;$("next").onclick=()=>advance&&advance();
+for(const k of["left","right"]){const b=$(k);b.addEventListener("pointerdown",e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}if(S.mode==="explore"){held[k]=true;S.target=S.then=null}});for(const ev of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>held[k]=false);b.addEventListener("contextmenu",e=>e.preventDefault())}
+const KEYS={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"};
+addEventListener("keydown",e=>{
+  if(e.code==="Escape"&&S.mode==="phone")return closePhone();
+  if(S.mode==="phone"){if(e.key==="Enter"&&drafts[view]){e.preventDefault();if(!e.repeat)send()}return}
+  if(S.mode==="explore"&&KEYS[e.code]){held[KEYS[e.code]]=true;S.target=S.then=null;e.preventDefault()}
+  if(e.repeat){if(e.key==="Enter")e.preventDefault();return}
+  if(e.code==="KeyP"&&S.mode==="explore"&&P.started){e.preventDefault();openPhone(P.unreadMom?"mom":"list");return}
+  if(advance&&(e.key==="Enter"||e.code==="Space")){e.preventDefault();advance()}else if(e.code==="KeyE")interact();
+});
+addEventListener("keyup",e=>{if(KEYS[e.code])held[KEYS[e.code]]=false});
+addEventListener("blur",()=>held.left=held.right=false);
+$("audio").onclick=sound;
+$("again").onclick=()=>{for(const k of["thonburi_s00","thonburi_s01",KEY])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")};
+
+/* วาด */
+function tick(t){
+  requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  let v=0;
+  if(S.mode==="explore"){
+    v=(held.right?1:0)-(held.left?1:0);
+    if(!v&&S.target!==null){const d=S.target-S.x;if(Math.abs(d)<.004){S.target=null;const f=S.then;S.then=null;f&&f()}else v=Math.sign(d)}
+  }
+  S.moving=false;
+  if(S.mode==="explore"&&v){
+    const old=S.x;let x=Math.max(.08,Math.min(.92,S.x+v*.17*dt));
+    if(!P.inspected&&(old-.5)*(x-.5)<=0&&old!==.5){x=.5;S.x=x;S.dir=v;inspect()}
+    else{S.moving=x!==old;S.x=x;S.dir=v;S.dist+=Math.abs(x-old)*W;const f=Math.floor(S.dist/62)%4;if(S.moving&&f!==S.frame){S.frame=f;if(f===0||f===2)step()}}
+  }
+  if(!S.moving){S.dist=0;S.frame=-1}
+  const talking=S.mode==="phone"||S.mode==="notify";
+  S.z+=((talking?1.55:1)-S.z)*(1-Math.exp(-dt*4));
+  const k=(S.z-1)/.55,hx=(talking?Math.min(S.x,.55):S.x)*W,tx=Math.max(W-W*S.z,Math.min(0,(hx*(1-k)+.24*W*k)-hx*S.z*(k>0?1:0)-(k>0?0:hx))),ty=Math.max(H-H*S.z,Math.min(0,.55*H*k+.7*H*(1-k)-.7*H*S.z));
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.setTransform(S.z,0,0,S.z,k>.001?tx:0,k>.001?ty:0);
+  if(bg.naturalWidth)g.drawImage(bg,0,0,W,H);
+  else{g.fillStyle="#2c1b11";g.fillRect(0,0,W,H);g.fillStyle="#f6eedd";g.font="30px sans-serif";g.textAlign="center";g.fillText("กำลังโหลดห้องอาหาร…",W/2,H/2);g.textAlign="start"}
+  g.fillStyle="#1e0c0455";g.beginPath();g.ellipse(hx,FEET-3,S.moving?80:58,11,0,0,7);g.fill();
+  if(talking&&phonePose.naturalWidth)g.drawImage(phonePose,768,216,536,1728,hx-TALL*536/1728/2,FEET-TALL,TALL*536/1728,TALL);
+  else if(S.moving&&walk.every(w=>w.naturalWidth)){const i=walk[S.frame<0?0:S.frame],s=TALL/Math.max(...walk.map(w=>w.naturalHeight||1));g.save();g.translate(hx,FEET);if(S.dir>0)g.scale(-1,1);g.drawImage(i,-CXW[S.frame<0?0:S.frame]*s,-i.naturalHeight*s,i.naturalWidth*s,i.naturalHeight*s);g.restore()}
+  else if(idle.naturalWidth){const s=TALL/idle.naturalHeight;g.save();g.translate(hx,FEET);if(S.dir<0)g.scale(-1,1);g.drawImage(idle,-47*s,-TALL,idle.naturalWidth*s,TALL);g.restore()}
+  const ex=S.mode==="explore",a=$("act");
+  a.hidden=!(ex&&(nearT()||nearD()));a.textContent=nearD()?"ออกไประเบียง (E)":"สำรวจโต๊ะ (E)";
+  for(const id of["left","right","spotT","spotD"])$(id).hidden=!ex;
+  $("phonebtn").hidden=!(ex&&P.started);$("phonebtn").textContent="📱"+(P.unreadMom?" "+P.unreadMom:"");
+  $("hint").hidden=$("top").hidden=talking;
+  $("hint").textContent=P.motherDone?"เดินไปประตูระเบียงด้านขวา เพื่อคุยกับตา":P.started?"เปิดมือถือ (P / แตะปุ่มโทรศัพท์)":"เดินไปดูที่โต๊ะอาหาร • A D / ← → / แตะพื้น";
+}
+if(NAME){requestAnimationFrame(tick);sound();if(P.inspected&&!P.started)startChat()}
+</script></body></html>
