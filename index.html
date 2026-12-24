@@ -61,7 +61,7 @@ const AU={};
 for(const[k,f,v,loop]of[["music","music-warm.mp3",.45,1],["street","s00-street.mp3",1,1],["click","sfx-click.mp3",.5],["book","sfx-book.mp3",.9]]){
   const a=new Audio(f);a.loop=!!loop;a.preload="auto";a.volume=v*vol[k==="music"?"music":k==="street"?"amb":"sfx"]/100;a.onerror=()=>a.missing=true;AU[k]=a;
 }
-function muted(){for(const a of Object.values(AU))a.muted=vol.mute;if(stepMaster)stepMaster.gain.value=vol.mute?0:.82*vol.sfx/100;$("mute").textContent=vol.mute?"🔇 เปิดเสียง":"🔊 ปิดเสียง"}
+function muted(){for(const a of Object.values(AU))a.muted=vol.mute;if(stepMaster)stepMaster.gain.value=vol.mute?0:.45*vol.sfx/100;$("mute").textContent=vol.mute?"🔇 เปิดเสียง":"🔊 ปิดเสียง"}
 function play(k,at=0){const a=AU[k];if(a.missing)return;try{if(at!==null)a.currentTime=at}catch(e){}a.play().catch(()=>{})}
 /* เสียงเท้าจริง 8 แบบ: WAV mono ไม่มี MP3 padding แต่ละ sample 0.4 วินาที */
 const AC=window.AudioContext||window.webkitAudioContext,ac=AC?new AC():null;
