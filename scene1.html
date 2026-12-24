@@ -45,6 +45,10 @@ h1{font:700 2.8em/1.1 Georgia,serif;letter-spacing:.18em;color:#f0c96a}
 </div>
 <script>
 "use strict";
+let NAME="";try{NAME=localStorage.getItem("thonburi_player_name")||""}catch(e){}
+if(!NAME)try{NAME=sessionStorage.getItem("thonburi_player_name")||""}catch(e){}
+
+NAME=NAME.trim();if(!NAME)location.replace("./index.html");
 const PATHS={bg:"S01-background.jpg",sp:"S01-sprites.png",wk:"S01-walk.png"};
 const W=1600,H=900,KEY="thonburi_s01",MIN=.27,MAX=.55,FLOOR=.94*H;
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d");
@@ -111,21 +115,10 @@ for(const k of["music","amb","sfx"])$("v_"+k).oninput=e=>Snd.set(k,+e.target.val
 
 /* ---------- assets ---------- */
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error("โหลดไม่ได้: "+(src.startsWith("data:")?"ไฟล์ที่เลือก":src)));i.src=src});
-function keyOut(img){
+function readAlpha(img){ /* ภาพโปร่งใสอยู่แล้ว: อ่าน alpha อย่างเดียว ไม่แก้สี */
   const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
   const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0);
-  const d=x.getImageData(0,0,c.width,c.height),p=d.data,w=c.width,h=c.height;
-  // Key the bright and shaded chroma, including antialiased dark green edges.
-  for(let i=0;i<p.length;i+=4){
-    const r=p[i],G=p[i+1],b=p[i+2],m=Math.max(r,b),excess=G-m;
-    if((excess>=8&&(G>=m*1.10||excess>=16))||(m<=12&&excess>3)){
-      p[i]=p[i+1]=p[i+2]=p[i+3]=0;
-    }else if(excess>0){
-      // Neutralize weak residual green spill without lowering the sprite resolution.
-      p[i+1]=m;
-    }
-  }
-  x.putImageData(d,0,0);return{c,p,w,h};
+  return{c,p:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height};
 }
 /* เส้นตัดช่อง: คอลัมน์ว่างที่สุดใกล้เส้นกริด กันแขนหรือรองเท้าขาด */
 function cuts(k,n,y0,y1){
@@ -158,7 +151,7 @@ function frames(k,cols,rows){
 async function init(src){
   try{
     const[bg,sp,wk]=await Promise.all([load(src.bg),load(src.sp),load(src.wk)]);
-    A={bg,sp:frames(keyOut(sp),3,2),wk:frames(keyOut(wk),4,1)};
+    A={bg,sp:frames(readAlpha(sp),3,2),wk:frames(readAlpha(wk),4,1)};
     if(location.hash==="#from-s00"){history.replaceState(null,"",location.pathname);return fromScene0()}
     title();
   }catch(e){uploader(e)}
@@ -190,8 +183,8 @@ function reset(){
 }
 function title(){
   reset();const old=saved();
-  screen(`<h1>THONBURI</h1><p>ธนบุรี สายเลือดข้ามกาล</p><p>กรุงเทพมหานคร • พ.ศ. 2569</p><button id="go">เริ่มเรื่อง</button>`+(old?`<button id="cont">${old.stage==="end"?"ดูตอนจบฉาก 1":"เล่นต่อ"}</button>`:""));
-  $("go").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}Snd.music("warm",2);begin()};
+  screen(`<h1>THONBURI</h1><p>ธนบุรี สายเลือดข้ามกาล</p><p>กรุงเทพมหานคร • พ.ศ. 2569</p><button id="go">เริ่มเรื่องใหม่จากฉาก 0</button>`+(old?`<button id="cont">${old.stage==="end"?"ดูตอนจบฉาก 1":"เล่นต่อ"}</button>`:""));
+  $("go").onclick=restart;
   if(old)$("cont").onclick=()=>{Object.assign(S,old);S.stage==="end"?ending():(S.sky=1,S.rain=true,S.flashed=true,Snd.music("mystery",2),begin())};
 }
 function begin(){$("screen").hidden=true;$("top").hidden=false;explore()}
@@ -210,7 +203,7 @@ function say(who,text,pose){
   const my=gen;lock=performance.now()+180;
   return new Promise(ok=>advance=()=>{if(performance.now()<lock||my!==gen)return;advance=null;ok()});
 }
-function choose(list,who="ตัวเอก",text="จะพูดหรือทำอะไรดี"){
+function choose(list,who=M,text="จะพูดหรือทำอะไรดี"){
   show(who,text);S.pose=0;advance=null;$("next").hidden=true;
   const my=gen,at=performance.now()+300;
   return new Promise(ok=>{
@@ -220,11 +213,11 @@ function choose(list,who="ตัวเอก",text="จะพูดหรือ�
     $("choices").firstChild.focus();
   });
 }
-const T="คุณตา",M="ตัวเอก",N="บรรยาย";
+const T="คุณตา",M=NAME,N="บรรยาย";
 async function grandpa(){
   S.dir=-1;
   if(S.stage!=="start"){await say(T,"ไปดูมีดที่โต๊ะหมู่บูชาสิลูก");return explore()}
-  await say(T,"กลับมาแล้วรึ วันนี้เป็นอย่างไรบ้าง");
+  await say(T,NAME+" กลับมาแล้วรึ วันนี้เป็นอย่างไรบ้าง");
   await say(M,"วันนี้เรียนเรื่องกรุงธนบุรีมาครับตา");
   await say(T,"จำได้ไหม ตาเคยเล่าเรื่องมีดเล่มนั้นให้ฟัง");
   await say(T,"เมื่อก่อนตาเองก็ไม่เข้าใจว่าทำไมของเล่มนี้ถึงถูกเก็บไว้ตลอดมา");
@@ -270,7 +263,7 @@ async function altar(){
 function ending(){
   S.mode="end";S.stage="end";Snd.music(null,2);$("snd").hidden=true;$("tag").hidden=true;$("box").classList.remove("cine");$("box").hidden=$("hint").hidden=$("top").hidden=true;$("tag").style.opacity=0;
   screen(`<p>ฉากที่ 1 — มรดกที่ถูกลืม • สิ้นสุดฉาก</p><button id="re">เล่นใหม่</button>`);
-  $("re").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}title()};
+  $("re").onclick=restart;
 }
 
 /* ---------- input ---------- */
@@ -302,7 +295,7 @@ addEventListener("keydown",e=>{
 });
 addEventListener("keyup",e=>delete held[e.code]);
 addEventListener("blur",()=>held={});
-$("again").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}title()};
+$("again").onclick=restart;
 $("full").onclick=()=>{const d=document;d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.()?.catch(()=>{})};
 
 /* ---------- render ---------- */
@@ -385,7 +378,11 @@ function fromScene0(){
   b.onclick=()=>{Snd.wake();b.remove()};
   setTimeout(()=>{if(!Snd.ctx||Snd.ctx.state==="running")return;document.body.append(b);Snd.ctx.addEventListener("statechange",()=>{if(Snd.ctx.state==="running")b.remove()})},600);
 }
-init(PATHS);
+function restart(){
+  for(const k of["thonburi_s00","thonburi_s01"])try{localStorage.removeItem(k)}catch(e){}
+  location.replace("./index.html");
+}
+if(NAME)init(PATHS);
 </script>
 </body>
 </html>
