@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <div id="phone" role="dialog" aria-label="โทรศัพท์" hidden><div id="bar"><span>✕ ไม่มีสัญญาณ</span><span>78%</span></div>
 <div id="head"><b>แม่</b><button id="close" aria-label="ปิดโทรศัพท์">✕</button></div><div id="offline">ไม่มีสัญญาณ • อ่านข้อความเดิมได้</div>
 <div id="body" tabindex="0"></div><div id="status" role="status"></div><button id="try">ลองส่งข้อความ</button></div>
-<div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><b>สิ้นสุดฉาก 2</b><button id="home">กลับหน้าเริ่มเกม</button></div>
+<div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><p>เป้าหมายต่อไป: หาเสื้อผ้าให้กลมกลืนกับผู้คนก่อน</p><b>สิ้นสุดฉาก 2</b><button id="home">กลับหน้าเริ่มเกม</button></div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,FEET=.93*H,TALL=.39*H,NPCX=.64,KEY="thonburi_s002";
@@ -49,7 +49,7 @@ const NAME=(read("thonburi_player_name")||read("thonburi_player_name","sessionSt
 if(!NAME)location.replace("./index.html");
 
 /* ---------- save ---------- */
-const fresh=()=>({run:Date.now().toString(36)+Math.random().toString(36).slice(2,6),stage:"intro",choices:[],phoneChecked:false,clues:[],talked:false,trust:0,curiosity:0});
+const fresh=()=>({run:Date.now().toString(36)+Math.random().toString(36).slice(2,6),stage:"intro",choices:[],phoneChecked:false,clues:[],talked:false,clothesWarned:false,trust:0,curiosity:0});
 let P=json(KEY);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 if(location.hash==="#from-s01"){
@@ -81,17 +81,24 @@ muted();
 const S={x:.14,dir:1,mode:"busy",target:null,then:null,moving:false,dist:0,frame:-1},held={left:false,right:false};
 let advance=null,last=0,failed=[];
 const img=src=>{const i=new Image();i.onerror=()=>failed.push(src);i.src=src;return i};
-const bg=img("s02-river.webp"),man=img("s02-boatman.webp"),phonePose=img("s001-phone.png"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
+const bg=img("s02-river.webp"),poses=new Image(),man=img("s02-boatman.webp"),phonePose=img("s001-phone.png"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
+
+poses.src="s02-boatman-poses.webp"; /* โหลดไม่ได้ก็ใช้ s02-boatman.webp เดิม */
+/* กรอบในแผ่นภาพ: x,y,กว้าง,สูง และกึ่งกลางลำตัว ax */
+const POSE={neutral:{x:126,y:76,w:213,h:643,ax:232},gesture:{x:501,y:76,w:294,h:647,ax:690},listen:{x:1020,y:76,w:214,h:643,ax:1125}};
+let pose="neutral",prevPose="neutral",poseAt=-9,npcLines=0,chat=false;
+function setPose(p){if(p!==pose){prevPose=pose;pose=p;poseAt=T}}
 
 /* ---------- บทสนทนา ---------- */
-function show(who,text){S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;ui()}
+function show(who,text){S.speaker=who===NAME?"hero":who==="บรรยาย"||who==="เป้าหมาย"?"":"npc";S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;ui();
+  setPose(!chat?"neutral":S.speaker==="npc"?(npcLines++%2?"neutral":"gesture"):S.speaker==="hero"&&text!=="จะพูดอย่างไรดี"?"listen":"neutral")}
 function say(who,text){show(who,text);$("next").hidden=false;$("next").focus();const at=performance.now()+200;return new Promise(ok=>advance=()=>{if(performance.now()<at)return;advance=null;ok()})}
 function choose(list){
   show(NAME,"จะพูดอย่างไรดี");$("next").hidden=true;advance=null;const at=performance.now()+300;
   return new Promise(ok=>{list.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(performance.now()<at)return;$("choices").textContent="";ok(i)};$("choices").append(b)});$("choices").firstChild.focus()});
 }
 const N="บรรยาย";
-function explore(){S.mode="explore";$("box").hidden=true;ui()}
+function explore(){chat=false;setPose("neutral");S.mode="explore";$("box").hidden=true;ui()}
 function needPhone(){S.mode="needphone";$("box").hidden=true;ui()}
 async function intro(){
   S.mode="busy";ui();
@@ -109,22 +116,31 @@ async function afterPhone(){
 }
 const SPOTS={boat:{x:.3,label:"ดูเรือที่ท่าน้ำ (E)",text:"เรือไม้... ไม่มีเครื่องยนต์เลย"},house:{x:.82,label:"มองบ้านเรือน (E)",text:"บ้านยกพื้น ไม่เห็นเสาไฟหรือถนนลาดยางสักแห่ง"}};
 async function inspect(id){if(!P.clues.includes(id))P.clues.push(id);save();await say(NAME,SPOTS[id].text);explore()}
+async function warn(who){ /* ทุกเส้นทางมาบรรจบที่คำเตือนนี้ */
+  await say(who,"เอาเถิด เรื่องนั้นค่อยว่ากัน เอ็งรีบไปเปลี่ยนเสื้อผ้าเสียก่อน หากพวกทหารมาเห็นเข้า อาจคิดว่าเอ็งเป็นไส้ศึกแล้วจับตัวไปสอบสวนเอาได้");
+  await say(who,"เดินเข้าไปในหมู่บ้านเสีย ข้ารู้จักคนที่พอจะหาเสื้อผ้าให้เอ็งได้");
+}
+const GOAL="หาเสื้อผ้าในยุคนี้ให้กลมกลืนกับชาวบ้านก่อน แล้วค่อยตามเบาะแสมีด";
 async function talk(){
-  S.dir=NPCX>S.x?1:-1;
+  S.dir=NPCX>S.x?1:-1;chat=true;npcLines=0;
   const R="ลุงเรือง",unknown="ชายริมแม่น้ำ";
-  if(P.talked){await say(R,"ลองเข้าไปถามคนในหมู่บ้านเถอะ บางคนอาจเคยเห็น");return explore()}
-  await say(unknown,"เอ็งมาจากไหนกัน เสื้อผ้าประหลาดนัก");
+  if(P.talked){await say(R,"รีบเข้าไปเปลี่ยนเสื้อผ้าเสียก่อน อย่าให้พวกทหารเห็นเข้า");return explore()}
+  await say(unknown,"เอ็งเป็นลูกเต้าเหล่าใคร เหตุใดจึงแต่งกายประหลาดเช่นนี้ เสื้อผ้าอย่างนี้ข้าไม่เคยเห็นมาก่อน");
   const a=await choose(["ผมหลงทางครับ ที่นี่ที่ไหน","ลุงพอจะเห็นมีดด้ามดำที่มีรอยสลักไหมครับ"]);
-  await say(unknown,a===0?"หลงทางรึ ใจเย็นก่อน ดูท่าเอ็งคงเหนื่อยมา":"มีดด้ามดำมีรอยสลักรึ เอ็งถามหาของที่ไม่ธรรมดาเสียแล้ว");
-  await say(unknown,"แถวนี้เป็นชุมชนริมแม่น้ำ ช่วงนี้ผู้คนกำลังลำบากกันอยู่");
-  await say(NAME,"มีดเล่มนั้นเป็นของที่บ้านผมครับ ด้ามสีดำ มีรอยสลักเป็นลายเส้นอยู่บนด้าม");
-  await say(unknown,"ข้าก็บอกไม่ได้แน่ว่าเคยเห็นหรือไม่");
-  await say(unknown,"ลองเข้าไปถามคนในหมู่บ้านเถอะ บางคนอาจเคยเห็น");
+  await say(unknown,a===0?"หลงทางรึ ที่นี่เป็นชุมชนริมแม่น้ำ ช่วงนี้ผู้คนกำลังลำบากกันอยู่":"มีดด้ามดำมีรอยสลักรึ ข้าบอกไม่ได้แน่ว่าเคยเห็น ช่วงนี้ผู้คนแถวนี้กำลังลำบากกันอยู่");
+  await warn(unknown);
   const b=await choose(["ขอบคุณครับ ผมจะลองไปถามดู","ลุงอยู่ที่นี่มานานหรือครับ"]);
-  if(b===0)await say(R,"ไปเถอะ ข้าชื่อเรือง ถ้าหลงอีกก็กลับมาที่ริมน้ำนี้");
-  else await say(R,"ข้าชื่อเรือง อยู่ริมน้ำนี้มาตั้งแต่เด็ก ชาวบ้านเก่า ๆ แถวนี้ข้าก็พอรู้จัก ลองบอกเขาว่าข้าแนะมา");
-  /* บันทึกเมื่อคุยจบ: โหลดใหม่กลางบทจะเริ่มคุยใหม่โดยค่าไม่ซ้ำ */
-  P.choices=[a,b];P.trust=a===0?1:0;P.curiosity=a===1?1:0;P.talked=true;save();explore();
+  if(b===0)await say(R,"ไปเถอะ ข้าชื่อเรือง เข้าไปแล้วบอกเขาว่าข้าแนะมา");
+  else await say(R,"ข้าชื่อเรือง อยู่ริมน้ำนี้มาตั้งแต่เด็ก คนในหมู่บ้านข้าก็พอรู้จัก บอกเขาว่าข้าแนะมาเถิด");
+  P.choices=[a,b];P.trust=a===0?1:0;P.curiosity=a===1?1:0;P.talked=true;P.clothesWarned=true;save();
+  await say("เป้าหมาย",GOAL);explore();
+}
+/* save เก่าที่คุยจบแล้วแต่ยังไม่เคยได้ยินคำเตือน: เล่นคำเตือนหนึ่งครั้ง คงตัวเลือกเดิม */
+async function catchUp(){
+  const ended=P.stage==="done";chat=true;npcLines=0;S.x=NPCX-.07;S.dir=1;
+  await say("ลุงเรือง","ช้าก่อน ข้ามีเรื่องต้องเตือน เอ็งแต่งกายประหลาดเกินไป เสื้อผ้าอย่างนี้ข้าไม่เคยเห็นมาก่อน");
+  await warn("ลุงเรือง");P.clothesWarned=true;save();
+  await say("เป้าหมาย",GOAL);if(ended)ending();else explore();
 }
 function finish(){P.stage="done";save();ending()}
 function ending(){S.mode="end";$("box").hidden=true;$("phone").hidden=true;$("end").hidden=false;ui();$("home").focus()}
@@ -182,18 +198,85 @@ function ui(){
   $("left").hidden=$("right").hidden=!ex;$("phonebtn").hidden=!(ex||need);
   $("act").hidden=!n;if(n&&$("act").textContent!==n.label)$("act").textContent=n.label;
   $("hint").hidden=!(ex||need);$("top").hidden=S.mode==="phone"||S.mode==="end";
-  const t=need?"ลองเปิดโทรศัพท์ • กด P หรือแตะ 📱":P.talked?"เข้าหมู่บ้าน: เดินไปสุดทางด้านขวา":"เป้าหมาย: ตามหามีดประจำตระกูล • สำรวจและถามคนแถวนี้";
+  const t=need?"ลองเปิดโทรศัพท์ • กด P หรือแตะ 📱":P.talked?"หาเสื้อผ้ายุคนี้ก่อนตามเบาะแสมีด • เดินไปทางขวา":"เป้าหมาย: ตามหามีดประจำตระกูล • สำรวจและถามคนแถวนี้";
   if($("hint").textContent!==t)$("hint").textContent=t;
 }
 function shadow(x,rx){g.fillStyle="#1e0c0450";g.beginPath();g.ellipse(x,FEET-3,rx,11,0,0,7);g.fill()}
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches,cache=new Map(),work=document.createElement("canvas"),wx=work.getContext("2d");
+let T=0;
+/* ย่อภาพครั้งเดียวตามขนาดที่แสดง แล้วใช้ซ้ำทุกเฟรม */
+function prep(key,im,sx,sy,sw,sh,h){
+  let c=cache.get(key);if(c)return c;
+  c=document.createElement("canvas");c.height=Math.round(h);c.width=Math.round(sw*c.height/sh);c.getContext("2d").drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);cache.set(key,c);return c;
+}
+/* เท้าและขานิ่ง: ยืดเฉพาะช่วงลำตัว เลื่อนอกกับหัวตาม จึงไม่มีรอยต่อ */
+function alive(c,left,b,tilt,nod){
+  const w=c.width,h=c.height,neck=Math.round(h*.18),chest=Math.round(h*.27),waist=Math.round(h*.48),top=Math.round(FEET)-h;
+  g.drawImage(c,0,waist,w,h-waist,left,top+waist,w,h-waist);
+  g.drawImage(c,0,chest,w,waist-chest,left,top+chest-b,w,waist-chest+b);
+  g.drawImage(c,0,neck,w,chest-neck,left,top+neck-b,w,chest-neck);
+  for(let i=0;i<6;i++){const y0=Math.round(neck*i/6),y1=Math.round(neck*(i+1)/6),dx=Math.round(tilt*(1-i/6));g.drawImage(c,0,y0,w,y1-y0,left+dx,top+y0-b+nod,w,y1-y0)}
+}
+/* แขนที่ยกของลุงเรือง: ขยับเป็นคอลัมน์ โคนแขนอยู่นิ่ง ปลายมือขยับมากสุด */
+function gesture(c,amount,ref,aw,top,bottom){
+  if(work.width!==c.width||work.height!==c.height){work.width=c.width;work.height=c.height}
+  wx.clearRect(0,0,c.width,c.height);wx.drawImage(c,0,0);
+  const k=c.height/ref,arm=Math.round(aw*k),y0=Math.round(top*k),y1=Math.round(bottom*k),hh=y1-y0;
+  wx.clearRect(0,y0-10,arm,hh+20);
+  for(let x=0;x<arm;x++){const dy=Math.round(amount*(1-x/arm));wx.drawImage(c,x,y0,1,hh,x,y0+dy,1,hh)}
+  return work;
+}
+const breath=(period,phase)=>still?0:Math.round(1.5+1.5*Math.sin(T*6.283/period+phase));
+function ruang(){
+  const sheet=poses.naturalWidth>0;
+  if(!sheet&&!man.naturalWidth)return;
+  const talking=S.mode==="talk"&&S.speaker==="npc",h=TALL*1.05,x=NPCX*W;
+  const b=breath(4.7,1.9),tilt=still?0:Math.sin(T*(talking?2.3:.55))*(talking?2:1),nod=talking&&!still?Math.round(Math.max(0,Math.sin(T*2.7))*2):0;
+  const arm=still?0:talking?Math.sin(T*3.1)*6+Math.sin(T*1.7)*2:Math.sin(T*.8)*1.4;
+  shadow(x,62);
+  if(!sheet){const c=prep("man",man,281,105,401,873,h);alive(gesture(c,arm,873,129,185,365),Math.round(x-c.width/2),b,tilt,nod);return}
+  const draw=name=>{
+    const q=POSE[name];let c=prep(name,poses,q.x,q.y,q.w,q.h,h);const left=Math.round(x-(q.ax-q.x)*c.height/q.h);
+    if(name==="gesture")c=gesture(c,arm,647,90,135,265);
+    alive(c,left,b,tilt,nod);
+  };
+  draw(pose);
+  const fade=(T-poseAt)/.18; /* ท่าเก่าจางออกทับท่าใหม่ ตัวไม่โปร่ง */
+  if(fade<1&&!still){g.save();g.globalAlpha=1-fade;draw(prevPose);g.restore()}
+}
 function hero(){
-  const x=S.x*W,holding=S.mode==="phone";shadow(x,S.moving?80:58);
-  if(holding&&phonePose.naturalWidth)g.drawImage(phonePose,768,216,536,1728,x-TALL*536/1728/2,FEET-TALL,TALL*536/1728,TALL);
-  else if(S.moving&&walk.every(w=>w.naturalWidth)){const f=S.frame<0?0:S.frame,i=walk[f],s=TALL/Math.max(...walk.map(w=>w.naturalHeight));g.save();g.translate(x,FEET);if(S.dir>0)g.scale(-1,1);g.drawImage(i,-CXW[f]*s,-i.naturalHeight*s,i.naturalWidth*s,i.naturalHeight*s);g.restore()}
-  else if(idle.naturalWidth){const s=TALL/idle.naturalHeight;g.save();g.translate(x,FEET);if(S.dir<0)g.scale(-1,1);g.drawImage(idle,-47*s,-TALL,idle.naturalWidth*s,TALL);g.restore()}
+  const x=Math.round(S.x*W),holding=S.mode==="phone",talking=S.mode==="talk"&&S.speaker==="hero";shadow(x,S.moving?80:58);
+  if(S.moving&&walk.every(w=>w.naturalWidth)){const f=S.frame<0?0:S.frame,i=walk[f],s=TALL/Math.max(...walk.map(w=>w.naturalHeight));g.save();g.translate(x,FEET);if(S.dir>0)g.scale(-1,1);g.drawImage(i,-CXW[f]*s,-i.naturalHeight*s,i.naturalWidth*s,i.naturalHeight*s);g.restore();return}
+  let c,cx;
+  if(holding&&phonePose.naturalWidth){c=prep("phone",phonePose,768,216,536,1728,TALL);cx=c.width/2}
+  else if(idle.naturalWidth){c=prep("idle",idle,0,0,idle.naturalWidth,idle.naturalHeight,TALL);cx=47*TALL/idle.naturalHeight}
+  else return;
+  g.save();g.translate(x,0);if(!holding&&S.dir<0)g.scale(-1,1);
+  alive(c,-Math.round(cx),breath(3.6,0),still?0:talking?Math.sin(T*2.6)*2:Math.sin(T*.7)*.8,talking&&!still?Math.round(Math.max(0,Math.sin(T*3.3))*2):0);
+  g.restore();
+}
+/* ---------- บรรยากาศ: วาดทับบางส่วน ภาพพื้นหลังไม่ขยับ ---------- */
+const K=W/1344,WATER=[[700,392,170,60],[625,436,137,34],[635,478,120,84]];
+const RIPPLES=Array.from({length:42},(_,i)=>{const r=WATER[i%3];return{r,x:Math.random(),y:Math.random(),p:Math.random()*6.3,l:8+Math.random()*18,v:3+Math.random()*5}});
+function water(){
+  g.save();g.beginPath();for(const[x,y,w,h]of WATER)g.rect(x*K,y*K,w*K,h*K);g.clip();g.lineCap="round";g.lineWidth=2;
+  for(const d of RIPPLES){const[x,y,w,h]=d.r,a=Math.max(0,Math.sin(T*1.3+d.p))*.34;if(a<.03)continue;
+    const px=(x+((d.x*w+(still?0:T*d.v))%w))*K,py=(y+d.y*h)*K+Math.sin(T+d.p);
+    g.strokeStyle=`rgba(236,244,240,${a})`;g.beginPath();g.moveTo(px,py);g.lineTo(px+d.l,py);g.stroke()}
+  g.restore();
+}
+function mist(){
+  for(let i=0;i<4;i++){const x=((i*430+(still?0:T*(5+i)))%1900)-150,y=455+i%2*26;
+    g.save();g.translate(x,y);g.scale(1,.16);const q=g.createRadialGradient(0,0,0,0,0,210);q.addColorStop(0,"rgba(225,232,230,.17)");q.addColorStop(1,"rgba(225,232,230,0)");g.fillStyle=q;g.beginPath();g.arc(0,0,210,0,7);g.fill();g.restore()}
+}
+function birds(){
+  if(still)return;g.strokeStyle="rgba(50,58,62,.6)";g.lineWidth=2;
+  for(let i=0;i<3;i++){const x=((T*22+i*34+200)%2100)-100,y=150+i*17+Math.sin(T*.6+i)*8,f=Math.sin(T*7+i*2)*4;
+    g.beginPath();g.moveTo(x-8,y-f);g.quadraticCurveTo(x-3,y-2,x,y);g.quadraticCurveTo(x+3,y-2,x+8,y-f);g.stroke()}
 }
 function tick(t){
   requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(document.hidden)return;T+=dt;
   let v=0;
   if(S.mode==="explore"){
     v=(held.right?1:0)-(held.left?1:0);
@@ -210,14 +293,13 @@ function tick(t){
   }
   if(!S.moving){S.dist=0;S.frame=-1}
   g.clearRect(0,0,W,H);
-  if(bg.naturalWidth)g.drawImage(bg,0,0,W,H);
-  if(man.naturalWidth){const h=TALL*1.05,w=h*401/873;shadow(NPCX*W,62);g.drawImage(man,281,105,401,873,NPCX*W-w/2,FEET-h,w,h)}
-  hero();ui();
+  if(bg.naturalWidth){g.drawImage(bg,0,0,W,H);water();mist();birds()}
+  ruang();hero();ui();
   if(failed.length){$("hint").hidden=false;$("hint").textContent="โหลดภาพไม่สำเร็จ: "+failed.join(", ")}
 }
 if(NAME){
   requestAnimationFrame(tick);sound();
   setTimeout(()=>$("fade").style.opacity=0,100);
-  if(P.stage==="done")ending();else if(P.stage==="intro")intro();else if(P.stage==="phone")needPhone();else explore();
+  if(P.talked&&!P.clothesWarned)catchUp();else if(P.stage==="done")ending();else if(P.stage==="intro")intro();else if(P.stage==="phone")needPhone();else explore();
 }
 </script></body></html>
