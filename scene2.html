@@ -122,6 +122,7 @@ async function warn(who){ /* ทุกเส้นทางมาบรรจบ
 }
 const GOAL="หาเสื้อผ้าในยุคนี้ให้กลมกลืนกับชาวบ้านก่อน แล้วค่อยตามเบาะแสมีด";
 async function talk(){
+  if(S.mode==="explore"&&Math.abs(S.x-NPCX)<.106){walkTo(S.x<=NPCX?NPCX-.115:NPCX+.115,talk);return}
   S.dir=NPCX>S.x?1:-1;chat=true;npcLines=0;
   const R="ลุงเรือง",unknown="ชายริมแม่น้ำ";
   if(P.talked){await say(R,"รีบเข้าไปเปลี่ยนเสื้อผ้าเสียก่อน อย่าให้พวกทหารเห็นเข้า");return explore()}
@@ -137,7 +138,7 @@ async function talk(){
 }
 /* save เก่าที่คุยจบแล้วแต่ยังไม่เคยได้ยินคำเตือน: เล่นคำเตือนหนึ่งครั้ง คงตัวเลือกเดิม */
 async function catchUp(){
-  const ended=P.stage==="done";chat=true;npcLines=0;S.x=NPCX-.07;S.dir=1;
+  const ended=P.stage==="done";chat=true;npcLines=0;S.x=NPCX-.115;S.dir=1;
   await say("ลุงเรือง","ช้าก่อน ข้ามีเรื่องต้องเตือน เอ็งแต่งกายประหลาดเกินไป เสื้อผ้าอย่างนี้ข้าไม่เคยเห็นมาก่อน");
   await warn("ลุงเรือง");P.clothesWarned=true;save();
   await say("เป้าหมาย",GOAL);if(ended)ending();else explore();
@@ -164,7 +165,7 @@ $("close").onclick=closePhone;$("phonebtn").onclick=openPhone;
 
 /* ---------- ควบคุม ---------- */
 function near(){
-  if(Math.abs(S.x-NPCX)<.09)return{label:P.talked?"คุยกับลุงเรือง (E)":"คุยกับชายริมน้ำ (E)",go:talk};
+  if(Math.abs(S.x-NPCX)<.135)return{label:P.talked?"คุยกับลุงเรือง (E)":"คุยกับชายริมน้ำ (E)",go:talk};
   for(const id in SPOTS)if(Math.abs(S.x-SPOTS[id].x)<.06)return{label:SPOTS[id].label,go:()=>inspect(id)};
   return null;
 }
@@ -173,7 +174,7 @@ function walkTo(x,then){if(S.mode!=="explore")return;S.target=Math.max(.07,Math.
 cv.addEventListener("pointerdown",e=>{
   if(advance)return advance();
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  if(Math.abs(x-NPCX)<.06&&y>.5&&y<.95)walkTo(S.x<NPCX?NPCX-.07:NPCX+.07,talk);
+  if(Math.abs(x-NPCX)<.06&&y>.5&&y<.95)walkTo(S.x<NPCX?NPCX-.115:NPCX+.115,talk);
   else if(x<.47&&y>.52&&y<.8)walkTo(SPOTS.boat.x,()=>inspect("boat"));
   else if(x>.73&&x<.92&&y>.3&&y<.7)walkTo(SPOTS.house.x,()=>inspect("house"));
   else if(y>.6)walkTo(x);
