@@ -86,8 +86,8 @@ const bg=img("s02-river.webp"),poses=new Image(),man=img("s02-boatman.webp"),pho
 poses.src="s02-boatman-poses.webp"; /* โหลดไม่ได้ก็ใช้ s02-boatman.webp เดิม */
 /* กรอบในแผ่นภาพ: x,y,กว้าง,สูง และกึ่งกลางลำตัว ax */
 const POSE={neutral:{x:126,y:76,w:213,h:643,ax:232},gesture:{x:501,y:76,w:294,h:647,ax:690},listen:{x:1020,y:76,w:214,h:643,ax:1125}};
-let pose="neutral",prevPose="neutral",poseAt=-9,npcLines=0,chat=false;
-function setPose(p){if(p!==pose){prevPose=pose;pose=p;poseAt=T}}
+let pose="neutral",npcLines=0,chat=false;
+function setPose(p){pose=Object.prototype.hasOwnProperty.call(POSE,p)?p:"neutral"}
 
 /* ---------- บทสนทนา ---------- */
 function show(who,text){S.speaker=who===NAME?"hero":who==="บรรยาย"||who==="เป้าหมาย"?"":"npc";S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;ui();
@@ -228,22 +228,31 @@ function gesture(c,amount,ref,aw,top,bottom){
   return work;
 }
 const breath=(period,phase)=>still?0:Math.round(1.5+1.5*Math.sin(T*6.283/period+phase));
+/* NPC rendering: one fully opaque sprite per frame; never clear or crossfade its body. */
 function ruang(){
-  const sheet=poses.naturalWidth>0;
-  if(!sheet&&!man.naturalWidth)return;
-  const talking=S.mode==="talk"&&S.speaker==="npc",h=TALL*1.05,x=NPCX*W;
-  const b=breath(4.7,1.9),tilt=still?0:Math.sin(T*(talking?2.3:.55))*(talking?2:1),nod=talking&&!still?Math.round(Math.max(0,Math.sin(T*2.7))*2):0;
-  const arm=still?0:talking?Math.sin(T*3.1)*6+Math.sin(T*1.7)*2:Math.sin(T*.8)*1.4;
-  shadow(x,62);
-  if(!sheet){const c=prep("man",man,281,105,401,873,h);alive(gesture(c,arm,873,129,185,365),Math.round(x-c.width/2),b,tilt,nod);return}
-  const draw=name=>{
-    const q=POSE[name];let c=prep(name,poses,q.x,q.y,q.w,q.h,h);const left=Math.round(x-(q.ax-q.x)*c.height/q.h);
-    if(name==="gesture")c=gesture(c,arm,647,90,135,265);
-    alive(c,left,b,tilt,nod);
-  };
-  draw(pose);
-  const fade=(T-poseAt)/.18; /* ท่าเก่าจางออกทับท่าใหม่ ตัวไม่โปร่ง */
-  if(fade<1&&!still){g.save();g.globalAlpha=1-fade;draw(prevPose);g.restore()}
+  const x=NPCX*W, h=TALL*1.05;
+  const b=still?0:Math.round(1+Math.sin(T*6.283/4.7+1.9));
+  const dh=Math.round(h+b), top=Math.round(FEET)-dh;
+  function valid(im,q){
+    return im.complete && im.naturalWidth>0 && im.naturalHeight>0 &&
+      q.x>=0 && q.y>=0 && q.w>0 && q.h>0 &&
+      q.x+q.w<=im.naturalWidth && q.y+q.h<=im.naturalHeight;
+  }
+  const old={x:281,y:105,w:401,h:873,ax:481.5};
+  function render(im,q){
+    if(!q||!valid(im,q))return false;
+    const scale=dh/q.h, dw=Math.max(1,Math.round(q.w*scale));
+    const left=Math.round(x-(q.ax-q.x)*scale);
+    try{g.drawImage(im,q.x,q.y,q.w,q.h,left,top,dw,dh);return true}
+    catch(e){return false}
+  }
+  g.save();
+  try{
+    g.globalAlpha=1;
+    g.globalCompositeOperation="source-over";
+    shadow(x,62);
+    if(!render(poses,POSE[pose])&&!render(poses,POSE.neutral))render(man,old);
+  }finally{g.restore()}
 }
 function hero(){
   const x=Math.round(S.x*W),holding=S.mode==="phone",talking=S.mode==="talk"&&S.speaker==="hero";shadow(x,S.moving?80:58);
