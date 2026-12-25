@@ -13,8 +13,6 @@ button:focus-visible{outline:2px solid #a9c4a0}
 #top{position:absolute;right:1%;top:1.5%;display:flex;gap:.4em;font-size:.8em}
 .pad{position:absolute;bottom:2%;font-size:1.3em;min-height:44px;touch-action:none}
 #left{left:1%}#right{left:calc(1% + 3.6em)}#act{right:1%}#phonebtn{right:1%;bottom:calc(2% + 3.6em)}
-.spot{position:absolute;transform:translateX(-50%);font-size:.75em}
-#spotT{left:58%;top:47%}#spotD{left:90%;top:38%}
 #box{position:absolute;left:15%;right:15%;top:8%;background:#080604e6;border-top:1px solid #c9a45a;padding:.7em 1.3em;pointer-events:auto}
 #who{color:#f0c96a;font-weight:700}#next{float:right}
 #notify{position:absolute;left:50%;top:7%;transform:translateX(-50%);width:min(80%,26em);text-align:left;background:#1f261cf2;border-color:#8fae85;animation:drop .35s}
@@ -38,13 +36,16 @@ button:focus-visible{outline:2px solid #a9c4a0}
 #compose{flex:none;display:flex;gap:6px;padding:10px}
 #draft{flex:1;min-height:40px;background:#0e0b09;border:1px solid #4a3e30;border-radius:20px;padding:7px 14px}
 #send{background:#8fae85;color:#10150e;border-radius:20px}#send:disabled{opacity:.4}
+#nav{flex:none;display:flex;border-top:1px solid #3a3026}#nav button{flex:1;min-height:44px;border:0;border-radius:0;background:#171310;color:#b9ad98}#nav button[aria-current=page]{color:#cfe3c7;box-shadow:inset 0 3px #8fae85}
+.post{flex:none;background:#241e17;border:1px solid #43372a;border-radius:14px;padding:10px 12px}
+.post .who{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:0}.who small{display:block;color:#a89c89;font-size:11px}
+.post p{margin:8px 0;overflow-wrap:anywhere}.like{border-radius:20px;min-height:40px}.like[aria-pressed=true]{background:#3f5539;border-color:#8fae85}
 [hidden]{display:none!important}
-@media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{left:3%;right:3%;top:auto;bottom:80px}.spot{display:none}#phone{inset:0;width:100%;height:100dvh;border:0;border-radius:0}}
+@media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{left:3%;right:3%;top:auto;bottom:80px}#phone{inset:0;width:100%;height:100dvh;border:0;border-radius:0}}
 </style></head><body>
 <div id="stage"><canvas id="cv" width="1600" height="900" aria-label="ห้องกินข้าว"></canvas></div>
 <div id="ui">
 <div id="hint"></div><div id="top"><button id="audio" hidden>▶ เปิดเสียง</button><button id="again">เริ่มใหม่</button><button id="mute"></button></div>
-<button class="spot" id="spotT">โต๊ะอาหาร</button><button class="spot" id="spotD">ระเบียง</button>
 <button class="pad" id="left" aria-label="เดินซ้าย">◀</button><button class="pad" id="right" aria-label="เดินขวา">▶</button>
 <button class="pad" id="phonebtn" aria-label="เปิดโทรศัพท์" hidden></button><button class="pad" id="act" hidden></button>
 <button id="notify" hidden></button>
@@ -52,7 +53,8 @@ button:focus-visible{outline:2px solid #a9c4a0}
 </div>
 <div id="phone" role="dialog" aria-label="มือถือ" hidden><div id="bar"><span>17:25</span><span>▮▮▮ 78%</span></div>
 <div id="head"><button id="back" aria-label="กลับไปรายการแชท">‹</button><span id="title"></span><button id="pmute" aria-label="เปิดปิดเสียง"></button><button id="close" aria-label="ปิดมือถือ">✕</button></div>
-<div id="body"></div><div id="opts"></div><div id="compose"><div id="draft" aria-live="off"></div><button id="send">ส่ง</button></div></div>
+<div id="body"></div><div id="opts"></div><div id="compose"><div id="draft" aria-live="off"></div><button id="send">ส่ง</button></div>
+<nav id="nav"><button id="tabchat">ข้อความ</button><button id="tabfeed">วงเพื่อน</button></nav></div>
 <div id="fade"></div>
 <script>
 "use strict";
@@ -72,8 +74,25 @@ const ROUNDS=[
  [["แล้วตากินข้าวหรือยังครับ",["ยังมั้ง ชวนตากินด้วยนะ"]],["โอเคครับแม่ เดี๋ยวผมหาอะไรกิน",["จ้ะ กินให้อิ่มนะ"]]],
  [["ได้ครับ เดี๋ยวผมไปคุยกับตา",["ขอบใจนะลูก มีอะไรก็บอกแม่นะ"]],["ตาเป็นอะไรหรือเปล่าครับ ผมจะไปดูให้",["แม่ก็ไม่แน่ใจ ไปดูแล้วบอกแม่ด้วยนะ"]]]];
 const AFTER=[["แม่ออกมาทำธุระ กับข้าวอยู่ใต้ฝาชีบนโต๊ะนะลูก"],["เออ วันนี้ตาดูแปลก ๆ นะ","ตั้งแต่เช้าพูดถึงแต่เรื่องมีดเล่มนั้น แล้วก็เอ่ยถึงใครบางคนที่แม่ไม่รู้จัก","ลองเดินไปคุยกับตาที่ระเบียงให้แม่หน่อยนะลูก"],[]];
-const GROUP=[["ครูไอซ์","นักเรียนทุกคนครับ งานรายงานวิชาประวัติศาสตร์ หัวข้อกรุงธนบุรีและความสำคัญต่อประวัติศาสตร์ไทย ให้ค้นคว้าจากแหล่งที่เชื่อถือได้ จะสัมภาษณ์คนในครอบครัวเพิ่มเติมก็ได้ ส่งสัปดาห์หน้า"],["มิน","รับทราบค่ะครู"],["ภพ","รับทราบครับครู"],["ข้าวหอม","เดี๋ยวเราแบ่งหัวข้อกันนะ"]];
+const GROUP=[["ครูไอซ์","นักเรียนทุกคนคะ ครูขอมอบหมายงานรายงานวิชาประวัติศาสตร์ หัวข้อกรุงธนบุรีและความสำคัญต่อประวัติศาสตร์ไทย ให้ค้นคว้าจากแหล่งที่เชื่อถือได้ จะสัมภาษณ์คนในครอบครัวเพิ่มเติมก็ได้ ส่งสัปดาห์หน้านะคะ"],["มิน","รับทราบค่ะครู"],["ภพ","รับทราบครับครู"],["ข้าวหอม","เดี๋ยวเราแบ่งหัวข้อกันนะ"]];
 const ACK="รับทราบครับครู";
+
+/* เพื่อน: กิจกรรมเสริม ไม่เกี่ยวกับความคืบหน้าเรื่องแม่ */
+const FRIENDS={
+ min:{n:"มิน",open:"ถึงบ้านหรือยัง "+NAME+"? เรื่องรายงานประวัติศาสตร์เราเริ่มหาข้อมูลกันพรุ่งนี้ไหม",r:[
+  [["ได้สิ พรุ่งนี้เริ่มหาข้อมูลกัน",["ดีเลย พักเที่ยงเจอกันที่ห้องสมุดนะ","แล้วอยากให้เราช่วยเตรียมอะไรไหม"]],["วันนี้เป็นไงบ้าง กลับถึงบ้านยัง",["เพิ่งถึงเลย รถติดมาก แต่ท้องฟ้าสวยจนหายเหนื่อย","ว่าแต่เรื่องรายงาน พรุ่งนี้อยากให้เราเตรียมอะไรไหม"]]],
+  [["ช่วยเตรียมคำถามไว้ถามคนที่บ้านก็ดีนะ",["ได้เลย เดี๋ยวร่างคำถามสั้น ๆ ไปให้ดู"]],["เอาสมุดจดมาก็พอ",["โอเค เราจะเอาปากกาสีไปเผื่อด้วย"]]]]},
+ pop:{n:"ภพ",open:NAME+" ทำการบ้านเลขเสร็จยัง แล้วรายงานประวัติศาสตร์น่ะ สนใจจริงหรือแค่อยากได้คะแนน 😄",r:[
+  [["สนใจจริงสิ อยากรู้เรื่องกรุงธนบุรี",["โห ว่าที่นักประวัติศาสตร์เลยนี่","แล้วการบ้านเลขล่ะ ท่านอาจารย์"]],["ตอนนี้ขอคะแนนก่อน",["ตรงดี ชอบ 555 เราก็เหมือนกัน","แล้วการบ้านเลขล่ะ รอดไหม"]]],
+  [["ยังไม่ได้ทำเลย",["ค่อยยังชั่ว มีเพื่อนแล้ว คืนนี้ลุยกันคนละข้อ"]],["ทำไปบ้างแล้ว",["สุดยอด ติดข้อไหนจะทักไปถามนะ อย่าเพิ่งหนีล่ะ"]]]]},
+ hom:{n:"ข้าวหอม",open:"เรามาแบ่งหัวข้อรายงานกันนะ "+NAME+" อยากรับส่วนไหน",r:[
+  [["เราขอเรื่องความสำคัญของกรุงธนบุรี",["ได้เลย งั้นเราทำส่วนภาพรวมเอง","เรื่องแหล่งค้นคว้า จะเริ่มจากไหนดี"]],["เราขอเรื่องชีวิตผู้คนและชุมชน",["น่าสนใจ เดี๋ยวเราทำลำดับเหตุการณ์เอง","เรื่องแหล่งค้นคว้า จะเริ่มจากไหนดี"]]],
+  [["เริ่มจากหนังสือในห้องสมุด",["ดีเลย เราเจออยู่เล่มหนึ่ง จะจดชื่อผู้แต่งกับปีไว้ให้"]],["ดูเว็บไซต์ของหน่วยงานหรือพิพิธภัณฑ์",["โอเค เก็บลิงก์กับวันที่เข้าดูไว้ด้วยนะ จะได้อ้างอิงถูก"]]]]}
+};
+const POSTS=[["p1","min","17:20","วันนี้กลับบ้านช้ากว่าปกติ แต่เย็นนี้ท้องฟ้าสวยมาก",12],["p2","pop","17:02","ใครมีไอเดียทำรายงานบ้าง ขอแบ่งงานด้วยคน",7],["p3","hom","16:48","เจอหนังสือเกี่ยวกับกรุงธนบุรีที่ห้องสมุด น่าจะเอามาอ้างอิงได้",15],["p4","pop","16:30","ลูกชิ้นหน้าโรงเรียนวันนี้อร่อยเป็นพิเศษ หรือเราแค่หิว",21],["p5","min","16:15","ใครเก็บยางลบลายแมวได้ บอกเราด้วยนะ",5],["p6","hom","16:05","เตือนตัวเอง: จดแหล่งที่มาทุกครั้ง จะได้ไม่ต้องหาใหม่",9]];
+P.dm=P.dm||{};P.liked=P.liked||{}; /* save เดิมไม่มีฟิลด์เหล่านี้ */
+for(const id in FRIENDS)P.dm[id]=P.dm[id]||{msgs:[{t:FRIENDS[id].open}],round:0,queue:[],unread:1};
+let lastChat="list";
 
 /* เสียง: ไฟล์เดิมเท่านั้น */
 let vol={music:70,amb:60,sfx:80,mute:false};try{Object.assign(vol,JSON.parse(localStorage.getItem("thonburi_audio"))||{})}catch(e){}
@@ -127,25 +146,43 @@ function bubble(who,text,me){const m=el("div","msg"+(me?" me":""));if(who)m.appe
 function render(){
   if($("phone").hidden)return;
   if(view==="mom"){P.unreadMom=0;save()}if(view==="group"&&!P.groupRead){P.groupRead=true;save()}
-  const b=$("body"),o=$("opts");b.textContent="";o.textContent="";
-  $("back").hidden=view==="list";$("compose").hidden=view==="list";
-  $("title").textContent=view==="list"?"ข้อความ":view==="mom"?"แม่":"กลุ่มประวัติศาสตร์";
+  const b=$("body"),o=$("opts"),keep=b.scrollTop;b.textContent="";o.textContent="";
+  const tab=view==="list"||view==="feed",f=FRIENDS[view];if(view!=="feed")lastChat=view;
+  $("back").hidden=tab;$("compose").hidden=tab;
+  $("title").textContent=view==="list"?"ข้อความ":view==="feed"?"วงเพื่อน":view==="mom"?"แม่":f?f.n:"กลุ่มประวัติศาสตร์";
+  $("tabchat").setAttribute("aria-current",view==="feed"?"false":"page");$("tabfeed").setAttribute("aria-current",view==="feed"?"page":"false");
+  if(view==="feed"){
+    for(const[id,who,time,text,n]of POSTS){
+      const card=el("article","post"),head=el("button","who"),nm=el("span"),like=el("button","like");
+      head.id="from-"+id;nm.append(el("b","",FRIENDS[who].n),el("small","",time+" • แตะเพื่อแชท"));head.append(el("span","av",FRIENDS[who].n[0]),nm);head.onclick=()=>{view=who;render()};
+      like.id="like-"+id;like.setAttribute("aria-pressed",String(!!P.liked[id]));like.textContent=(P.liked[id]?"♥ ถูกใจแล้ว ":"♡ ถูกใจ ")+(n+(P.liked[id]?1:0));
+      like.onclick=()=>{const y=b.scrollTop;if(P.liked[id])delete P.liked[id];else P.liked[id]=true;save();render();b.scrollTop=y;$("like-"+id).focus({preventScroll:true})};
+      card.append(head,el("p","",text),like);b.append(card);
+    }
+    b.scrollTop=keep; /* ข้อความแม่ที่เข้ามาไม่ทำให้ฟีดเด้งขึ้นบน */
+    return;
+  }
+  if(f){P.dm[view].unread=0;save()}
   if(view==="list"){
     const last=P.mom[P.mom.length-1];
     for(const[id,icon,name,preview,n]of[["mom","แม่","แม่",last?last.t:"กำลังพิมพ์…",P.unreadMom],["group","ป","กลุ่มประวัติศาสตร์",P.groupReply?ACK:"ข้าวหอม: เดี๋ยวเราแบ่งหัวข้อกันนะ",P.groupRead?0:GROUP.length]]){
       const r=el("button","row"),mid=el("span");r.id="chat-"+id;mid.append(el("b","",name),el("small","",preview));r.append(el("span","av",icon),mid);if(n)r.append(el("span","badge",n));r.onclick=()=>{view=id;render()};b.append(r);
     }
+    for(const id in FRIENDS){const d=P.dm[id],r=el("button","row"),mid=el("span");r.id="chat-"+id;mid.append(el("b","",FRIENDS[id].n),el("small","",d.msgs[d.msgs.length-1].t));r.append(el("span","av",FRIENDS[id].n[0]),mid);if(d.unread)r.append(el("span","badge",d.unread));r.onclick=()=>{view=id;render()};b.append(r)}
     return;
   }
   if(view==="mom"){
     for(const m of P.mom)b.append(bubble("",m.t,m.me));
     if(P.queue.length)b.append(el("div","msg typing","•••"));
     if(P.motherDone)b.append(el("small","","ปิดมือถือ (✕ / Esc) แล้วเดินไปประตูระเบียง"));
+  }else if(f){
+    for(const m of P.dm[view].msgs)b.append(bubble("",m.t,m.me));
+    if(P.dm[view].queue.length)b.append(el("div","msg typing","•••"));
   }else{
     for(const[w,t]of GROUP)b.append(bubble(w,t));
     if(P.groupReply)b.append(bubble("",ACK,true));
   }
-  const list=view==="mom"?(P.started&&!P.queue.length&&P.round<3?ROUNDS[P.round].map(r=>r[0]):[]):(P.groupReply?[]:[ACK]);
+  const d0=f&&P.dm[view];const list=f?(!d0.queue.length&&f.r[d0.round]?f.r[d0.round].map(x=>x[0]):[]):view==="mom"?(P.started&&!P.queue.length&&P.round<3?ROUNDS[P.round].map(r=>r[0]):[]):(P.groupReply?[]:[ACK]);
   for(const t of list){const d=drafts[view],c=el("button","",t);c.setAttribute("aria-pressed",String(d?.full===t));c.onclick=()=>type(view,t);o.append(c)}
   composer();b.scrollTop=b.scrollHeight;
 }
@@ -158,7 +195,8 @@ function type(chat,full){
 }
 function send(){
   const d=drafts[view];if(!d||d.shown!==d.full)return;delete drafts[view];
-  if(view==="group")P.groupReply=true;
+  if(FRIENDS[view]){const m=P.dm[view],o=FRIENDS[view].r[m.round]?.find(x=>x[0]===d.full);if(!o||m.queue.length)return render();m.msgs.push({t:d.full,me:true});m.queue=[...o[1]];m.round++}
+  else if(view==="group")P.groupReply=true;
   else{const i=ROUNDS[P.round].findIndex(r=>r[0]===d.full);if(i<0)return render();P.mom.push({t:d.full,me:true});P.choices.push(i);P.queue=[...ROUNDS[P.round][i][1],...AFTER[P.round]];P.round++}
   save();render();
 }
@@ -169,6 +207,12 @@ setInterval(()=>{
   if(P.round===3&&!P.queue.length)P.motherDone=true;
   save();render();
 },1300);
+setInterval(()=>{ /* คำตอบเพื่อน แยกจากของแม่ */
+  if(document.hidden)return;
+  for(const id in FRIENDS){const m=P.dm[id];if(!m.queue.length)continue;m.msgs.push({t:m.queue.shift()});if($("phone").hidden||view!==id)m.unread++;save();if(view===id||view==="list")render()}
+},1300);
+$("tabchat").onclick=()=>{if(view==="feed"){view=lastChat;render()}else if(view!=="list"){view="list";render()}};
+$("tabfeed").onclick=()=>{view="feed";render();$("body").scrollTop=0};
 $("send").onclick=send;$("close").onclick=closePhone;$("back").onclick=()=>{view="list";render()};
 $("notify").onclick=()=>openPhone("mom");$("phonebtn").onclick=()=>{if(S.mode==="explore")openPhone(P.unreadMom?"mom":"list")};
 
@@ -181,12 +225,12 @@ cv.addEventListener("pointerdown",e=>{
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   if(x>.84&&y>.25)walkTo(.9,door);else if(x>.48&&x<.79&&y>.5&&y<.8)walkTo(.5,inspect);else if(y>.55)walkTo(x);
 });
-$("spotT").onclick=()=>walkTo(.5,inspect);$("spotD").onclick=()=>walkTo(.9,door);$("act").onclick=interact;$("next").onclick=()=>advance&&advance();
+$("act").onclick=interact;$("next").onclick=()=>advance&&advance();
 for(const k of["left","right"]){const b=$(k);b.addEventListener("pointerdown",e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}if(S.mode==="explore"){held[k]=true;S.target=S.then=null}});for(const ev of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>held[k]=false);b.addEventListener("contextmenu",e=>e.preventDefault())}
 const KEYS={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"};
 addEventListener("keydown",e=>{
   if(e.code==="Escape"&&S.mode==="phone")return closePhone();
-  if(S.mode==="phone"){if(e.key==="Enter"&&drafts[view]){e.preventDefault();if(!e.repeat)send()}return}
+  if(S.mode==="phone"){if(e.key==="Enter"&&drafts[view]&&(e.target===$("send")||!e.target.closest("button"))){e.preventDefault();if(!e.repeat)send()}return}
   if(S.mode==="explore"&&KEYS[e.code]){held[KEYS[e.code]]=true;S.target=S.then=null;e.preventDefault()}
   if(e.repeat){if(e.key==="Enter")e.preventDefault();return}
   if(e.code==="KeyP"&&S.mode==="explore"&&P.started){e.preventDefault();openPhone(P.unreadMom?"mom":"list");return}
@@ -224,7 +268,7 @@ function tick(t){
   else if(idle.naturalWidth){const s=TALL/idle.naturalHeight;g.save();g.translate(hx,FEET);if(S.dir<0)g.scale(-1,1);g.drawImage(idle,-47*s,-TALL,idle.naturalWidth*s,TALL);g.restore()}
   const ex=S.mode==="explore",a=$("act");
   a.hidden=!(ex&&(nearT()||nearD()));a.textContent=nearD()?"ออกไประเบียง (E)":"สำรวจโต๊ะ (E)";
-  for(const id of["left","right","spotT","spotD"])$(id).hidden=!ex;
+  for(const id of["left","right"])$(id).hidden=!ex;
   $("phonebtn").hidden=!(ex&&P.started);$("phonebtn").textContent="📱"+(P.unreadMom?" "+P.unreadMom:"");
   $("hint").hidden=$("top").hidden=talking;
   $("hint").textContent=P.motherDone?"เดินไปประตูระเบียงด้านขวา เพื่อคุยกับตา":P.started?"เปิดมือถือ (P / แตะปุ่มโทรศัพท์)":"เดินไปดูที่โต๊ะอาหาร • A D / ← → / แตะพื้น";
