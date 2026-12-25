@@ -44,6 +44,7 @@ h1{font:700 2.8em/1.1 Georgia,serif;letter-spacing:.18em;color:#f0c96a}
 <p>ผู้จัดงานเล่าว่า หลายบ้านยังเก็บข้าวของและเรื่องเล่าที่ส่งต่อกันมาหลายรุ่น จึงอยากให้คนรุ่นใหม่ได้ฟัง และช่วยกันสืบทอดความทรงจำของชุมชน</p>
 <p><small>เหตุการณ์สมมติในเกม</small></p><button id="close">ปิดหนังสือพิมพ์</button></div></div>
 </div><div id="fade"></div>
+<script src="ambient-motion.js?v=1"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,END=4560,FEET=.93*H;
@@ -196,6 +197,7 @@ function tick(t){
   const c=Math.round(S.cam);
   g.clearRect(0,0,W,H);
   g.drawImage(I.world,-c,0);
+  window.ThonburiMotion?.street(g,I.world,c,dt);
   /* สองเลน: ไกลวิ่งไปขวา ใกล้วิ่งไปซ้าย (ขับชิดซ้าย) */
   for(const lane of[0,1])for(const v of cars)if(v.lane===lane){
     v.x=(v.x+(lane?-230:190)*dt+6300)%6300;

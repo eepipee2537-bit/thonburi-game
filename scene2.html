@@ -41,6 +41,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <div id="head"><b>แม่</b><button id="close" aria-label="ปิดโทรศัพท์">✕</button></div><div id="offline">ไม่มีสัญญาณ • อ่านข้อความเดิมได้</div>
 <div id="body" tabindex="0"></div><div id="status" role="status"></div><button id="try">ลองส่งข้อความ</button></div>
 <div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><p>เป้าหมายต่อไป: หาเสื้อผ้าให้กลมกลืนกับผู้คนก่อน</p><b>สิ้นสุดฉาก 2</b><button id="home">กลับหน้าเริ่มเกม</button></div>
+<script src="ambient-motion.js?v=1"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,FEET=.93*H,TALL=.39*H,NPCX=.64,KEY="thonburi_s002";
@@ -303,7 +304,7 @@ function tick(t){
   }
   if(!S.moving){S.dist=0;S.frame=-1}
   g.clearRect(0,0,W,H);
-  if(bg.naturalWidth){g.drawImage(bg,0,0,W,H);water();mist();birds()}
+  if(bg.naturalWidth){g.drawImage(bg,0,0,W,H);water();mist();birds();window.ThonburiMotion?.river(g,bg,dt)}
   ruang();hero();ui();
   if(failed.length){$("hint").hidden=false;$("hint").textContent="โหลดภาพไม่สำเร็จ: "+failed.join(", ")}
 }

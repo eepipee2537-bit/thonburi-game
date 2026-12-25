@@ -56,6 +56,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <div id="body"></div><div id="opts"></div><div id="compose"><div id="draft" aria-live="off"></div><button id="send">ส่ง</button></div>
 <nav id="nav"><button id="tabchat">ข้อความ</button><button id="tabfeed">วงเพื่อน</button></nav></div>
 <div id="fade"></div>
+<script src="ambient-motion.js?v=1"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,FEET=.94*H,TALL=.39*H,KEY="thonburi_s001";
@@ -260,7 +261,7 @@ function tick(t){
   S.z+=((talking?1.55:1)-S.z)*(1-Math.exp(-dt*4));
   const k=(S.z-1)/.55,hx=(talking?Math.min(S.x,.55):S.x)*W,tx=Math.max(W-W*S.z,Math.min(0,(hx*(1-k)+.24*W*k)-hx*S.z*(k>0?1:0)-(k>0?0:hx))),ty=Math.max(H-H*S.z,Math.min(0,.55*H*k+.7*H*(1-k)-.7*H*S.z));
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.setTransform(S.z,0,0,S.z,k>.001?tx:0,k>.001?ty:0);
-  if(bg.naturalWidth)g.drawImage(bg,0,0,W,H);
+  if(bg.naturalWidth){g.drawImage(bg,0,0,W,H);window.ThonburiMotion?.dining(g,bg,dt);}
   else{g.fillStyle="#2c1b11";g.fillRect(0,0,W,H);g.fillStyle="#f6eedd";g.font="30px sans-serif";g.textAlign="center";g.fillText("กำลังโหลดห้องอาหาร…",W/2,H/2);g.textAlign="start"}
   g.fillStyle="#1e0c0455";g.beginPath();g.ellipse(hx,FEET-3,S.moving?80:58,11,0,0,7);g.fill();
   if(talking&&phonePose.naturalWidth)g.drawImage(phonePose,768,216,536,1728,hx-TALL*536/1728/2,FEET-TALL,TALL*536/1728,TALL);
