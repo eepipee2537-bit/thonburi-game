@@ -217,23 +217,25 @@ const T="คุณตา",M=NAME,N="บรรยาย";
 async function grandpa(){
   S.dir=-1;
   if(S.stage!=="start"){await say(T,"ไปดูมีดที่โต๊ะหมู่บูชาสิลูก");return explore()}
-  await say(T,NAME+" กลับมาแล้วรึ วันนี้เป็นอย่างไรบ้าง");
-  await say(M,"วันนี้เรียนเรื่องกรุงธนบุรีมาครับตา");
-  await say(T,"จำได้ไหม ตาเคยเล่าเรื่องมีดเล่มนั้นให้ฟัง");
-  await say(T,"เมื่อก่อนตาเองก็ไม่เข้าใจว่าทำไมของเล่มนี้ถึงถูกเก็บไว้ตลอดมา");
-  await say(M,"แล้วทำไมตาถึงอยากให้ผมดูวันนี้ครับ");
-  const a=await choose(["ผมอยากรู้เรื่องต้นตระกูลครับ","ตาเล่าให้ผมฟังหน่อยสิครับ","ผมขอไปเปลี่ยนชุดก่อนได้ไหมครับ"]);
-  if(a===0)S.curiosity++;if(a===1)S.family++;
-  await say(T,["ช่างสงสัยเหมือนเขาเลย","นั่งใกล้ ๆ ตาสิ","ได้ แต่คืนนี้ตาอยากให้เจ้าเห็นอะไรสักอย่าง"][a]);
-  await say(T,"ไม่มีใครรู้ชื่อเดิมเขา รู้เพียงว่าเขาปรากฏตัวในวันที่บ้านเมืองกำลังพินาศ",2);
-  await say(M,"แล้วเขามาจากไหนครับ",2);
-  await say(T,"เขาบอกว่าเขามาจากที่ที่พวกเรายังไปไม่ถึง",2);
-  if(await choose(["ถามตาเรื่องสัญลักษณ์","ถามตาเรื่องมีด"])===0){
-    S.clue=true;await say(T,"รอยบนด้ามมีดน่ะรึ ดูให้ดี แล้วจำเอาไว้",1);
+  await say(T,NAME+" กลับมาแล้วเหรอลูก วันนี้ที่โรงเรียนเป็นอย่างไรบ้าง");
+  await say(M,"แม่เพิ่งทักมาบอกว่าวันนี้ตาดูแปลก ๆ ตาเป็นอะไรหรือเปล่าครับ");
+  await say(T,"ตาไม่เป็นอะไรหรอกลูก แค่อ่านเรื่องเก่า ๆ ของครอบครัวเราอยู่",2);
+  await say(M,"ครูไอซ์ให้ทำรายงานเรื่องกรุงธนบุรีด้วยครับ ตาพอจะเล่าอะไรให้ฟังได้ไหม",2);
+  await say(T,"กรุงธนบุรีอย่างนั้นรึ... บางทีอาจถึงเวลาที่หลานควรได้รู้เรื่องนี้แล้ว");
+  const a=await choose(["ตากำลังอ่านสมุดอะไรอยู่ครับ","ตาเคยได้ยินเรื่องบรรพบุรุษของเราไหมครับ","แม่บอกว่าวันนี้ตาพูดถึงมีดอยู่บ่อย ๆ"]);
+  if(a===0)S.curiosity++;else S.family++;
+  await say(T,["สมุดบันทึกของตระกูลเรา มีเรื่องราวส่งต่อกันมาหลายชั่วอายุคน","บรรพบุรุษของเราคนหนึ่งมีชีวิตอยู่ในช่วงเปลี่ยนผ่านจากกรุงศรีอยุธยาสู่กรุงธนบุรี","มีดเล่มนั้นเป็นมรดกที่ตาได้รับต่อมาจากพ่อของตา"][a],[2,2,1][a]);
+  await say(T,"ชายในบันทึกเป็นบรรพบุรุษสายเลือดโดยตรงของเรา",2);
+  await say(T,"แต่ชื่อเดิมของเขาไม่เหลืออยู่ในบันทึก เพราะเอกสารเสียหาย",2);
+  await say(T,"บนด้ามมีดที่สืบทอดกันมา มีรอยสลักอยู่",1);
+  if(await choose(["รอยสลักนั้นหมายถึงอะไรครับ","ทำไมตาถึงให้ผมดูวันนี้ครับ"])===0){
+    S.clue=true;await say(T,"ตาเองก็ยังไม่รู้ความหมายทั้งหมด หลานลองสังเกตลายเส้นแล้วจำไว้ให้ดี",1);
   }else{
-    S.courage++;await say(T,"มีดเล่มนั้นอยู่กับบ้านเรามานาน อย่ากลัวที่จะมองมัน",1);
+    S.courage++;await say(T,"เพราะวันนี้หลานถามถึงเรื่องนี้ และตาคิดว่าหลานพร้อมจะรับฟังแล้ว",1);
   }
-  await say(T,"ไปดูมีดที่โต๊ะหมู่บูชาสิ");
+  await say(T,"หากวันหนึ่งหลานหลงทาง จงจำรอยสลักบนมีดเล่มนี้เอาไว้ เพราะบางที... สิ่งที่พาเราไป อาจเป็นสิ่งเดียวที่พาเรากลับมาได้",1);
+  await say(M,"หมายความว่ายังไงครับตา");
+  await say(T,"ไปดูรอยสลักบนมีดที่โต๊ะหมู่บูชาก่อนสิลูก");
   S.stage="altar";save();
   S.rain=true;flashAt=performance.now()+1800;Snd.music("mystery",6);
   await say(N,"ท้องฟ้าค่อย ๆ มืดลง ฝนเริ่มตก เสียงฟ้าร้องดังมาแต่ไกล",0);
@@ -246,7 +248,8 @@ async function altar(){
     const c=await choose(["แตะด้ามมีด","ถามตาก่อน","ถอยออกมา"],N,"มีดวางสงบอยู่ตรงหน้า");
     if(c===2)return explore();
     if(c===0)break;
-    await say(T,"ระวังให้ดีลูก");
+    await say(M,"ตาอยากให้ผมทำอะไรครับ");
+    await say(T,"ตาไม่แน่ใจเหมือนกันลูก ตาอยากให้หลานดูรอยสลักเท่านั้น ยังไม่ต้องแตะก็ได้");
   }
   const my=gen;S.mode="cut";S.pose=0;$("box").hidden=true;
   const fx=(id,o,sec)=>{const s=$(id).style;s.transition=`opacity ${sec}s`;s.opacity=o};
@@ -256,13 +259,14 @@ async function altar(){
   fx("flash",.95,.15);await wait(350);if(my!==gen)return;
   fx("flash",0,.8);fx("fade",1,1.4);Snd.sfx("sfx-past");Snd.music(null,2);await wait(1600);if(my!==gen)return;
   $("box").classList.add("cine");
-  await say(N,"แสงวาบขึ้นตรงรอยสลัก มือของเขาเย็นเฉียบ",0);
-  await say(N,"เสียงโลหะกระทบกัน เสียงผู้คนตะโกน และเสียงกลองศึก ดังแว่วมาจากความมืด…",0);
+  await say(N,"แสงวาบขึ้นตรงรอยสลัก สติของ"+NAME+"ค่อย ๆ เลือนหาย",0);
+  await say(N,"เสียงของคุณตาค่อย ๆ ห่างออกไป...",0);
   S.stage="end";save();ending();
 }
 function ending(){
   S.mode="end";S.stage="end";Snd.music(null,2);$("snd").hidden=true;$("tag").hidden=true;$("box").classList.remove("cine");$("box").hidden=$("hint").hidden=$("top").hidden=true;$("tag").style.opacity=0;
-  screen(`<p>ฉากที่ 1 — มรดกที่ถูกลืม • สิ้นสุดฉาก</p><button id="re">เล่นใหม่</button>`);
+  screen(`<p>ฉากที่ 1 — มรดกที่ถูกลืม • สิ้นสุดฉาก</p><button id="nexts">ไปต่อ — ฉาก 2</button><button id="re">เริ่มใหม่</button>`);
+  $("nexts").onclick=()=>{save();location.href="scene2.html#from-s01"};
   $("re").onclick=restart;
 }
 
@@ -379,7 +383,7 @@ function fromScene0(){
   setTimeout(()=>{if(!Snd.ctx||Snd.ctx.state==="running")return;document.body.append(b);Snd.ctx.addEventListener("statechange",()=>{if(Snd.ctx.state==="running")b.remove()})},600);
 }
 function restart(){
-  for(const k of["thonburi_s00","thonburi_s01"])try{localStorage.removeItem(k)}catch(e){}
+  for(const k of["thonburi_s00","thonburi_s001","thonburi_s01"])try{localStorage.removeItem(k)}catch(e){}
   location.replace("./index.html");
 }
 if(NAME)init(PATHS);

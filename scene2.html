@@ -1,0 +1,223 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THONBURI — ฉาก 2 ผู้มาเยือนจากอนาคต</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden;color:#f6eedd;font-family:"Noto Serif Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage,#ui{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#ui{pointer-events:none;font-size:clamp(12px,1.7vw,22px);line-height:1.5}
+button{font:inherit;color:inherit;background:#1a120ce6;border:1px solid #c9a45a99;border-radius:6px;padding:.3em .9em;cursor:pointer;pointer-events:auto;touch-action:manipulation;min-width:40px}
+button:focus-visible{outline:2px solid #a9c4a0}
+#hint{position:absolute;left:1%;top:1.5%;background:#080604c0;padding:.1em .8em;font-size:.85em;max-width:60%}
+#top{position:absolute;right:1%;top:1.5%;display:flex;gap:.4em;font-size:.8em;z-index:3}
+.pad{position:absolute;bottom:2%;font-size:1.3em;min-height:44px;touch-action:none}
+#left{left:1%}#right{left:calc(1% + 3.6em)}#act{right:1%}#phonebtn{right:1%;bottom:calc(2% + 3.6em)}
+#box{position:absolute;left:14%;right:14%;top:8%;max-height:46%;overflow:auto;background:#080604e6;border-top:1px solid #c9a45a;padding:.7em 1.3em;pointer-events:auto}
+#who{color:#f0c96a;font-weight:700}#next{float:right}
+#choices{display:flex;flex-direction:column;gap:.4em;margin-top:.4em}#choices button{text-align:left}
+#fade{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity 2s}
+#end{position:fixed;inset:0;background:#050403ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center;padding:1em;pointer-events:auto;font-size:clamp(15px,2.4vw,26px)}
+#phone{position:fixed;right:5vw;top:2dvh;height:96dvh;width:min(400px,48vw);display:flex;flex-direction:column;background:#171310;border:8px solid #050403;border-radius:30px;box-shadow:0 0 0 2px #5a4a36,0 20px 60px #000c;overflow:hidden;font-size:15px;z-index:5}
+#bar{display:flex;justify-content:space-between;padding:4px 16px;font-size:12px;color:#c9bda8}
+#head{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid #3a3026}#head b{flex:1}#head button{border:0;background:none;min-height:40px}
+#offline{background:#4a2a20;color:#ffd2c2;text-align:center;font-size:13px;padding:3px}
+#body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.msg{flex:none;max-width:85%;align-self:flex-start;background:#2b241d;padding:7px 11px;border-radius:14px 14px 14px 3px;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:#3f5539;border-radius:14px 14px 3px 14px}
+#status{color:#ffb4a0;text-align:center;min-height:1.6em;font-size:13px}#try{margin:0 10px 10px;min-height:44px;background:#2a3526}
+[hidden]{display:none!important}
+@media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{left:3%;right:3%;top:auto;bottom:80px;max-height:calc(50vh - 28vw - 90px)}#hint{top:50px}#phone{inset:0;width:100%;height:100dvh;border:0;border-radius:0}}
+</style></head><body>
+<div id="stage"><canvas id="cv" width="1600" height="900" aria-label="ชุมชนริมแม่น้ำยามเช้า"></canvas></div>
+<div id="ui">
+<div id="hint" hidden></div><div id="top"><button id="audio" hidden>▶ เปิดเสียง</button><button id="again">เริ่มใหม่</button><button id="mute"></button></div>
+<button class="pad" id="left" aria-label="เดินซ้าย" hidden>◀</button><button class="pad" id="right" aria-label="เดินขวา" hidden>▶</button>
+<button class="pad" id="phonebtn" hidden>📱 (P)</button><button class="pad" id="act" hidden></button>
+<div id="box" hidden><div id="who"></div><div id="text" aria-live="polite"></div><div id="choices"></div><button id="next">ถัดไป</button></div>
+</div>
+<div id="fade"></div>
+<div id="phone" role="dialog" aria-label="โทรศัพท์" hidden><div id="bar"><span>✕ ไม่มีสัญญาณ</span><span>78%</span></div>
+<div id="head"><b>แม่</b><button id="close" aria-label="ปิดโทรศัพท์">✕</button></div><div id="offline">ไม่มีสัญญาณ • อ่านข้อความเดิมได้</div>
+<div id="body" tabindex="0"></div><div id="status" role="status"></div><button id="try">ลองส่งข้อความ</button></div>
+<div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><b>สิ้นสุดฉาก 2</b><button id="home">กลับหน้าเริ่มเกม</button></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,FEET=.93*H,TALL=.39*H,NPCX=.64,KEY="thonburi_s002";
+const read=(k,s="localStorage")=>{try{return window[s].getItem(k)}catch(e){return null}},json=k=>{try{return JSON.parse(read(k))}catch(e){return null}};
+const NAME=(read("thonburi_player_name")||read("thonburi_player_name","sessionStorage")||"").trim();
+if(!NAME)location.replace("./index.html");
+
+/* ---------- save ---------- */
+const fresh=()=>({run:Date.now().toString(36)+Math.random().toString(36).slice(2,6),stage:"intro",choices:[],phoneChecked:false,clues:[],talked:false,trust:0,curiosity:0});
+let P=json(KEY);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+if(location.hash==="#from-s01"){
+  /* หน้าเริ่มเกมลบ thonburi_s001 เมื่อเริ่มใหม่ จึงใช้รหัสรอบในนั้นแยกว่าเป็นรอบเดิมหรือรอบใหม่ */
+  const m=json("thonburi_s001")||{};
+  if(!P||m.s2run!==P.run){P=fresh();m.s2run=P.run;try{localStorage.setItem("thonburi_s001",JSON.stringify(m))}catch(e){}save()}
+  history.replaceState(null,"",location.pathname);
+}
+P=Object.assign(fresh(),P||{});
+
+/* ---------- เสียง: ไฟล์เดิมใน repo เท่านั้น ไม่พบไฟล์ก็เล่นต่อได้ ---------- */
+let vol={music:70,amb:60,sfx:80,mute:false};Object.assign(vol,json("thonburi_audio")||{});
+const sound_=(f,v,loop)=>{const a=new Audio(f);a.loop=loop;a.volume=Math.max(0,Math.min(1,v));return a};
+const music=sound_("music-mystery.mp3",.35*vol.music/100,true),amb=sound_("ambience-evening.mp3",.3*vol.amb/100,true),click=sound_("sfx-click.mp3",.5*vol.sfx/100,false);
+const AC=window.AudioContext||window.webkitAudioContext,ac=AC?new AC():null;let stepBuf=null,stepN=0,gain=null;
+if(ac){gain=ac.createGain();gain.gain.value=.45*vol.sfx/100;gain.connect(ac.destination);
+ fetch("s00-footsteps.wav").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).then(b=>{if(b.duration>=3.19)stepBuf=b}).catch(()=>{})}
+function sound(){ac&&ac.resume().catch(()=>{});for(const a of[music,amb])if(a.paused&&!a.error)a.play().then(()=>$("audio").hidden=true).catch(e=>{if(e.name==="NotAllowedError")$("audio").hidden=false})}
+function muted(){for(const a of[music,amb,click])a.muted=vol.mute;$("mute").textContent=vol.mute?"🔇 เปิดเสียง":"🔊 ปิดเสียง"}
+function step(){if(!stepBuf||vol.mute||ac.state!=="running")return;const s=ac.createBufferSource();s.buffer=stepBuf;s.connect(gain);s.start(0,(stepN++%8)*.4,.33)}
+$("mute").onclick=()=>{vol.mute=!vol.mute;muted();try{localStorage.setItem("thonburi_audio",JSON.stringify(vol))}catch(e){}};
+$("audio").onclick=sound;
+for(const ev of["pointerdown","keydown"])addEventListener(ev,sound,true);
+addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.classList.contains("pad")&&!vol.mute){click.currentTime=0;click.play().catch(()=>{})}},true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){music.pause();amb.pause()}else sound()});
+muted();
+
+/* ---------- โลกและภาพ ---------- */
+const S={x:.14,dir:1,mode:"busy",target:null,then:null,moving:false,dist:0,frame:-1},held={left:false,right:false};
+let advance=null,last=0,failed=[];
+const img=src=>{const i=new Image();i.onerror=()=>failed.push(src);i.src=src;return i};
+const bg=img("s02-river.webp"),man=img("s02-boatman.webp"),phonePose=img("s001-phone.png"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
+
+/* ---------- บทสนทนา ---------- */
+function show(who,text){S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;ui()}
+function say(who,text){show(who,text);$("next").hidden=false;$("next").focus();const at=performance.now()+200;return new Promise(ok=>advance=()=>{if(performance.now()<at)return;advance=null;ok()})}
+function choose(list){
+  show(NAME,"จะพูดอย่างไรดี");$("next").hidden=true;advance=null;const at=performance.now()+300;
+  return new Promise(ok=>{list.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(performance.now()<at)return;$("choices").textContent="";ok(i)};$("choices").append(b)});$("choices").firstChild.focus()});
+}
+const N="บรรยาย";
+function explore(){S.mode="explore";$("box").hidden=true;ui()}
+function needPhone(){S.mode="needphone";$("box").hidden=true;ui()}
+async function intro(){
+  S.mode="busy";ui();
+  await new Promise(ok=>setTimeout(ok,700));
+  await say(N,"เสียงน้ำกระทบตลิ่งดังอยู่ใกล้ ๆ ...");
+  await say(NAME,"ที่นี่ที่ไหน... เมื่อกี้เรายังอยู่กับตาอยู่เลย");
+  await say(NAME,"แม่... ได้ยินผมไหม");
+  P.stage="phone";save();needPhone();
+}
+async function afterPhone(){
+  P.phoneChecked=true;save();
+  await say(NAME,"มีด... ใช่แล้ว ถ้าหามีดเล่มนั้นเจอ เราอาจกลับบ้านได้");
+  await say("เป้าหมาย","ตามหามีดประจำตระกูล");
+  P.stage="explore";save();explore();
+}
+const SPOTS={boat:{x:.3,label:"ดูเรือที่ท่าน้ำ (E)",text:"เรือไม้... ไม่มีเครื่องยนต์เลย"},house:{x:.82,label:"มองบ้านเรือน (E)",text:"บ้านยกพื้น ไม่เห็นเสาไฟหรือถนนลาดยางสักแห่ง"}};
+async function inspect(id){if(!P.clues.includes(id))P.clues.push(id);save();await say(NAME,SPOTS[id].text);explore()}
+async function talk(){
+  S.dir=NPCX>S.x?1:-1;
+  const R="ลุงเรือง",unknown="ชายริมแม่น้ำ";
+  if(P.talked){await say(R,"ลองเข้าไปถามคนในหมู่บ้านเถอะ บางคนอาจเคยเห็น");return explore()}
+  await say(unknown,"เอ็งมาจากไหนกัน เสื้อผ้าประหลาดนัก");
+  const a=await choose(["ผมหลงทางครับ ที่นี่ที่ไหน","ลุงพอจะเห็นมีดด้ามดำที่มีรอยสลักไหมครับ"]);
+  await say(unknown,a===0?"หลงทางรึ ใจเย็นก่อน ดูท่าเอ็งคงเหนื่อยมา":"มีดด้ามดำมีรอยสลักรึ เอ็งถามหาของที่ไม่ธรรมดาเสียแล้ว");
+  await say(unknown,"แถวนี้เป็นชุมชนริมแม่น้ำ ช่วงนี้ผู้คนกำลังลำบากกันอยู่");
+  await say(NAME,"มีดเล่มนั้นเป็นของที่บ้านผมครับ ด้ามสีดำ มีรอยสลักเป็นลายเส้นอยู่บนด้าม");
+  await say(unknown,"ข้าก็บอกไม่ได้แน่ว่าเคยเห็นหรือไม่");
+  await say(unknown,"ลองเข้าไปถามคนในหมู่บ้านเถอะ บางคนอาจเคยเห็น");
+  const b=await choose(["ขอบคุณครับ ผมจะลองไปถามดู","ลุงอยู่ที่นี่มานานหรือครับ"]);
+  if(b===0)await say(R,"ไปเถอะ ข้าชื่อเรือง ถ้าหลงอีกก็กลับมาที่ริมน้ำนี้");
+  else await say(R,"ข้าชื่อเรือง อยู่ริมน้ำนี้มาตั้งแต่เด็ก ชาวบ้านเก่า ๆ แถวนี้ข้าก็พอรู้จัก ลองบอกเขาว่าข้าแนะมา");
+  /* บันทึกเมื่อคุยจบ: โหลดใหม่กลางบทจะเริ่มคุยใหม่โดยค่าไม่ซ้ำ */
+  P.choices=[a,b];P.trust=a===0?1:0;P.curiosity=a===1?1:0;P.talked=true;save();explore();
+}
+function finish(){P.stage="done";save();ending()}
+function ending(){S.mode="end";$("box").hidden=true;$("phone").hidden=true;$("end").hidden=false;ui();$("home").focus()}
+function restart(){for(const k of["thonburi_s00","thonburi_s001","thonburi_s01",KEY])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
+$("again").onclick=$("home").onclick=restart;
+
+/* ---------- โทรศัพท์ (ออฟไลน์ ไม่ส่งข้อมูลออก) ---------- */
+function bubble(t,me){const d=document.createElement("div");d.className="msg"+(me?" me":"");d.textContent=t;$("body").append(d)}
+let back="explore";
+function openPhone(){
+  if(S.mode!=="explore"&&S.mode!=="needphone")return;
+  back=S.mode;S.mode="phone";S.moving=false;S.target=S.then=null;held.left=held.right=false;
+  const saved=json("thonburi_s001"),mom=saved&&Array.isArray(saved.mom)?saved.mom.filter(m=>m&&typeof m.t==="string"):[];
+  $("body").textContent="";$("status").textContent="";
+  for(const m of mom.length?mom:[{t:"แม่ก็ไม่แน่ใจ ไปดูแล้วบอกแม่ด้วยนะ"}])bubble(m.t,m.me);
+  $("phone").hidden=false;ui();$("body").scrollTop=$("body").scrollHeight;$("close").focus();
+}
+function closePhone(){if(S.mode!=="phone")return;$("phone").hidden=true;if(back==="needphone")afterPhone();else explore()}
+$("try").onclick=()=>$("status").textContent="ไม่สามารถส่งข้อความได้";
+$("close").onclick=closePhone;$("phonebtn").onclick=openPhone;
+
+/* ---------- ควบคุม ---------- */
+function near(){
+  if(Math.abs(S.x-NPCX)<.09)return{label:P.talked?"คุยกับลุงเรือง (E)":"คุยกับชายริมน้ำ (E)",go:talk};
+  for(const id in SPOTS)if(Math.abs(S.x-SPOTS[id].x)<.06)return{label:SPOTS[id].label,go:()=>inspect(id)};
+  return null;
+}
+const interact=()=>{if(S.mode==="explore"){const n=near();n&&n.go()}};
+function walkTo(x,then){if(S.mode!=="explore")return;S.target=Math.max(.07,Math.min(.95,x));S.then=then||null}
+cv.addEventListener("pointerdown",e=>{
+  if(advance)return advance();
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(Math.abs(x-NPCX)<.06&&y>.5&&y<.95)walkTo(S.x<NPCX?NPCX-.07:NPCX+.07,talk);
+  else if(x<.47&&y>.52&&y<.8)walkTo(SPOTS.boat.x,()=>inspect("boat"));
+  else if(x>.73&&x<.92&&y>.3&&y<.7)walkTo(SPOTS.house.x,()=>inspect("house"));
+  else if(y>.6)walkTo(x);
+});
+$("next").onclick=()=>advance&&advance();$("act").onclick=interact;
+for(const k of["left","right"]){const b=$(k);b.addEventListener("pointerdown",e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}if(S.mode==="explore"){held[k]=true;S.target=S.then=null}});for(const ev of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>held[k]=false);b.addEventListener("contextmenu",e=>e.preventDefault())}
+const KEYS={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"};
+addEventListener("keydown",e=>{
+  if(S.mode==="phone"){if(e.code==="Escape"||e.code==="KeyP"){e.preventDefault();if(!e.repeat)closePhone()}return}
+  if(S.mode==="explore"&&KEYS[e.code]){held[KEYS[e.code]]=true;S.target=S.then=null;e.preventDefault()}
+  if(e.repeat){if(e.key==="Enter")e.preventDefault();return}
+  if(e.code==="KeyP")openPhone();
+  else if(e.code==="KeyE")interact();
+  else if(advance&&(e.key==="Enter"||e.code==="Space")&&(!e.target.closest("button")||e.target===$("next"))){e.preventDefault();advance()}
+});
+addEventListener("keyup",e=>{if(KEYS[e.code])held[KEYS[e.code]]=false});
+addEventListener("blur",()=>held.left=held.right=false);
+
+/* ---------- วาด ---------- */
+function ui(){
+  const ex=S.mode==="explore",need=S.mode==="needphone",n=ex?near():null;
+  $("left").hidden=$("right").hidden=!ex;$("phonebtn").hidden=!(ex||need);
+  $("act").hidden=!n;if(n&&$("act").textContent!==n.label)$("act").textContent=n.label;
+  $("hint").hidden=!(ex||need);$("top").hidden=S.mode==="phone"||S.mode==="end";
+  const t=need?"ลองเปิดโทรศัพท์ • กด P หรือแตะ 📱":P.talked?"เข้าหมู่บ้าน: เดินไปสุดทางด้านขวา":"เป้าหมาย: ตามหามีดประจำตระกูล • สำรวจและถามคนแถวนี้";
+  if($("hint").textContent!==t)$("hint").textContent=t;
+}
+function shadow(x,rx){g.fillStyle="#1e0c0450";g.beginPath();g.ellipse(x,FEET-3,rx,11,0,0,7);g.fill()}
+function hero(){
+  const x=S.x*W,holding=S.mode==="phone";shadow(x,S.moving?80:58);
+  if(holding&&phonePose.naturalWidth)g.drawImage(phonePose,768,216,536,1728,x-TALL*536/1728/2,FEET-TALL,TALL*536/1728,TALL);
+  else if(S.moving&&walk.every(w=>w.naturalWidth)){const f=S.frame<0?0:S.frame,i=walk[f],s=TALL/Math.max(...walk.map(w=>w.naturalHeight));g.save();g.translate(x,FEET);if(S.dir>0)g.scale(-1,1);g.drawImage(i,-CXW[f]*s,-i.naturalHeight*s,i.naturalWidth*s,i.naturalHeight*s);g.restore()}
+  else if(idle.naturalWidth){const s=TALL/idle.naturalHeight;g.save();g.translate(x,FEET);if(S.dir<0)g.scale(-1,1);g.drawImage(idle,-47*s,-TALL,idle.naturalWidth*s,TALL);g.restore()}
+}
+function tick(t){
+  requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  let v=0;
+  if(S.mode==="explore"){
+    v=(held.right?1:0)-(held.left?1:0);
+    if(!v&&S.target!==null){const d=S.target-S.x;if(Math.abs(d)<.004){S.target=null;const f=S.then;S.then=null;f&&f()}else v=Math.sign(d)}
+  }
+  S.moving=false;
+  if(S.mode==="explore"&&v){
+    const old=S.x;S.x=Math.max(.07,Math.min(.95,S.x+v*.17*dt));S.dir=v;S.moving=S.x!==old;S.dist+=Math.abs(S.x-old)*W;
+    const f=Math.floor(S.dist/62)%4;if(S.moving&&f!==S.frame){S.frame=f;if(f===0||f===2)step()}
+    if(S.x>=.93){
+      if(P.talked)finish();
+      else{S.x=.92;say(NAME,"น่าจะลองถามคนแถวนี้ก่อนเข้าไปในหมู่บ้าน").then(explore)}
+    }
+  }
+  if(!S.moving){S.dist=0;S.frame=-1}
+  g.clearRect(0,0,W,H);
+  if(bg.naturalWidth)g.drawImage(bg,0,0,W,H);
+  if(man.naturalWidth){const h=TALL*1.05,w=h*401/873;shadow(NPCX*W,62);g.drawImage(man,281,105,401,873,NPCX*W-w/2,FEET-h,w,h)}
+  hero();ui();
+  if(failed.length){$("hint").hidden=false;$("hint").textContent="โหลดภาพไม่สำเร็จ: "+failed.join(", ")}
+}
+if(NAME){
+  requestAnimationFrame(tick);sound();
+  setTimeout(()=>$("fade").style.opacity=0,100);
+  if(P.stage==="done")ending();else if(P.stage==="intro")intro();else if(P.stage==="phone")needPhone();else explore();
+}
+</script></body></html>
