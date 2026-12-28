@@ -52,10 +52,10 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <div id="fade"></div>
  
 <div id="game" role="dialog" aria-label="มินิเกม" hidden><b id="gtitle"></b><div class="gmeta"><span id="gcount"></span><span>คะแนน <strong id="gscore">0</strong></span></div><progress id="gprogress" value="0" max="5"></progress><small id="gtip"></small><div id="ring"><div></div><div id="rshrink"></div><span id="gicon" aria-hidden="true"></span></div><div id="seq"></div><div id="gmsg" role="status"></div><button id="ghit" type="button">กด!</button><div id="gpad"></div></div>
-<div id="end" hidden><b>สิ้นสุดฉาก 8 — รอการอนุมัติ</b><button id="next">ไปต่อ</button></div>
+<div id="end" hidden><b>สิ้นสุดฉาก 8</b><button id="next">ไปต่อ</button></div>
 <script src="dialogue.js"></script>
 <script>
-const SCENE={n:8,night:true,bg:"s08-bg.webp",alt:"s06-bg.webp",next:null,cast:{M:.36,C:.6,T:.83},steps:[
+const SCENE={n:8,night:true,bg:"s08-bg.webp",alt:"s06-bg.webp",next:"scene9.html#from-s08",cast:{M:.36,C:.6,T:.83},steps:[
 {say:["N:จันทบุรี ยามค่ำ คบไฟถูกจุดเรียงรอบค่าย","K:คืนนี้ไม่มีใครหลับง่าย ข้าดูออก","H:พรุ่งนี้จะเป็นอย่างไรครับ","K:ไม่รู้ ไม่มีใครรู้ ไปถามพี่มั่นว่ามีอะไรให้ช่วย"]},
 {walk:.25,act:"คุยกับนายหมู่มั่น",hint:"ไปหานายหมู่มั่น"},
 {say:["M:คนมาจากหลายถิ่น บางคนเมื่อก่อนไม่ถูกกันด้วยซ้ำ","M:คืนนี้กินข้าวหม้อเดียวกัน พูดเรื่องเดียวกัน",{by:"ch.motive",0:["M:เอ็งเคยว่าอยากให้คนมีที่พึ่ง ยังคิดเช่นนั้นอยู่ไหม"],1:["M:เอ็งเคยว่าตามหามีด ข้ายังไม่ลืม"],2:["M:เอ็งเคยว่ามาเพราะกล้า ดูแลกันให้ดีคืนนี้"]},"H:ครับ แต่ตอนนี้ผมเห็นอะไรมากกว่าวันแรก","M:ดี ไปช่วยชื่นตรวจกองเสบียง"]},

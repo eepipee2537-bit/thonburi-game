@@ -1,0 +1,234 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THONBURI — ฉาก 9 รอยตราแห่งช่างเหล็ก</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden;color:#f6eedd;font-family:"Noto Serif Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage,#ui{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#ui{pointer-events:none;font-size:clamp(12px,1.7vw,22px);line-height:1.5}
+button{font:inherit;color:inherit;background:#1a120ce6;border:1px solid #c9a45a99;border-radius:6px;padding:.3em .9em;cursor:pointer;pointer-events:auto;touch-action:manipulation;min-width:40px}
+button:focus-visible{outline:2px solid #a9c4a0}
+#hint{position:absolute;left:1%;top:1.5%;background:#080604c0;padding:.1em .8em;font-size:.85em;max-width:60%}
+#top{position:absolute;right:1%;top:1.5%;display:flex;gap:.4em;font-size:.8em;z-index:3}
+.pad{position:absolute;bottom:2%;font-size:1.3em;min-height:44px;touch-action:none}
+#left{left:1%}#right{left:calc(1% + 3.6em)}#act{right:1%}#phonebtn{right:1%;bottom:calc(2% + 3.6em)}
+#box{position:absolute;left:14%;right:14%;top:8%;max-height:46%;overflow:auto;background:#080604e6;border-top:1px solid #c9a45a;padding:.7em 1.3em;pointer-events:auto}
+#who{color:#f0c96a;font-weight:700}#next{float:right}
+#choices{display:flex;flex-direction:column;gap:.4em;margin-top:.4em}#choices button{text-align:left}
+#fade{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .45s}
+#end{position:fixed;inset:0;background:#050403ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center;padding:1em;pointer-events:auto;font-size:clamp(15px,2.4vw,26px)}
+#phone{position:fixed;right:5vw;top:2dvh;height:96dvh;width:min(400px,48vw);display:flex;flex-direction:column;background:#171310;border:8px solid #050403;border-radius:30px;box-shadow:0 0 0 2px #5a4a36,0 20px 60px #000c;overflow:hidden;font-size:15px;z-index:5}
+#bar{display:flex;justify-content:space-between;padding:4px 16px;font-size:12px;color:#c9bda8}
+#head{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid #3a3026}#head b{flex:1}#head button{border:0;background:none;min-height:40px}
+#offline{background:#4a2a20;color:#ffd2c2;text-align:center;font-size:13px;padding:3px}
+#body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.msg{flex:none;max-width:85%;align-self:flex-start;background:#2b241d;padding:7px 11px;border-radius:14px 14px 14px 3px;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:#3f5539;border-radius:14px 14px 3px 14px}
+#status{color:#ffb4a0;text-align:center;min-height:1.6em;font-size:13px}#try{margin:0 10px 10px;min-height:44px;background:#2a3526}
+[hidden]{display:none!important}
+@media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{left:3%;right:3%;top:auto;bottom:80px;max-height:calc(50vh - 28vw - 90px)}#hint{top:50px}#phone{inset:0;width:100%;height:100dvh;border:0;border-radius:0}}
+#jbtn{right:1%;bottom:calc(2% + 3.6em)}
+#journal,#end{position:fixed;inset:0;background:#0b0806f2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.8em;text-align:center;padding:1em;overflow:auto;pointer-events:auto;font-size:clamp(15px,2.2vw,24px);z-index:6}
+#jlist,#sum{max-width:32em;text-align:left}
+[hidden]{display:none!important}
+#end a,#jlist a{color:#cfe3c7}#journal{justify-content:safe center}
+#game{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:96dvh;overflow:auto;background:#0d0906ee;border:1px solid #c9a45a;border-radius:14px;padding:10px 14px;text-align:center;pointer-events:auto;z-index:5;font-size:16px;touch-action:manipulation}
+#ring{position:relative;height:150px;overflow:hidden}#ring div{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;border:4px solid #f0c96a}#ring #rshrink{border:3px solid #cfe3c7}
+#seq{font-size:34px;padding:14px}#gpad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#gpad button,#ghit{min-height:48px}#ghit{width:100%}#gmsg{min-height:1.6em}
+[hidden]{display:none!important}
+#game{background:linear-gradient(160deg,#211a13f7,#0c1010f5);box-shadow:0 14px 50px #0009;border-color:#b69d71;padding:16px 18px;backdrop-filter:blur(4px)}
+#gtitle{font-size:1.25em;color:#ffe0a2}.gmeta{display:flex;justify-content:space-between;margin:8px 0;font-size:14px;color:#d8ccba}#gprogress{width:100%;height:8px;accent-color:#bd9a57;display:block;margin-bottom:9px}
+#ring{height:180px;margin-top:4px}#ring #gicon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#f9df9d;font-size:31px;line-height:1;pointer-events:none}#ring #rshrink{border-color:#e1ece2;box-shadow:0 0 12px #9fd8c588}#game[data-kind="supply"] #ring #gicon{color:#d9a66d}#game[data-kind="readiness"] #ring #gicon{color:#ffbb72;text-shadow:0 0 14px #ff7c33}#game[data-feedback="good"]{border-color:#91d4aa}#game[data-feedback="good"] #gmsg{color:#a9ebbb}#game[data-feedback="miss"] #gmsg{color:#efc09f}#gpad button:disabled{opacity:.45}#seq{letter-spacing:6px;color:#f5dcaf}#ghit{background:#48351e;color:#ffe6b6;font-weight:bold}
+@media(max-height:480px){#game{padding:8px 12px;font-size:14px}#ring{height:140px}#seq{padding:8px}}
+#game[data-kind="forge"] #gicon{color:#ffc274;text-shadow:0 0 16px #ff8938}#game[data-kind="cargo"] #gicon{color:#d9a66d}#gmsg{min-height:2em}</style></head><body>
+<div id="stage"><canvas id="cv" width="1600" height="900" aria-label="ฉาก 9 รอยตราแห่งช่างเหล็ก"></canvas></div>
+<div id="ui">
+<div id="hint" hidden></div><div id="top"><button id="audio" hidden>▶ เปิดเสียง</button><button id="mute"></button></div>
+<button class="pad" id="left" aria-label="เดินซ้าย" hidden>◀</button><button class="pad" id="right" aria-label="เดินขวา" hidden>▶</button>
+<button class="pad" id="act" hidden></button>
+ 
+</div>
+<div id="fade"></div>
+ 
+<div id="game" role="dialog" aria-label="มินิเกม" hidden><b id="gtitle"></b><div class="gmeta"><span id="gcount"></span><span>คะแนน <strong id="gscore">0</strong></span></div><progress id="gprogress" value="0" max="5"></progress><small id="gtip"></small><div id="ring"><div></div><div id="rshrink"></div><span id="gicon" aria-hidden="true"></span></div><div id="seq"></div><div id="gmsg" role="status"></div><button id="ghit" type="button">กด!</button><div id="gpad"></div></div>
+<div id="end" hidden><b>สิ้นสุดฉาก 9</b><button id="next">ไปต่อ</button></div>
+<script src="dialogue.js"></script>
+<script>
+const SCENE={
+ "n": 9,
+ "bg": "s09-bg.jpg",
+ "alt": "s07-bg.webp",
+ "next": "scene10.html#from-s09",
+ "cast": {
+  "B": 0.49,
+  "A": 0.76,
+  "M": 0.92
+ },
+ "appear": {
+  "M": 10
+ },
+ "steps": [
+  {
+   "say": [
+    "N:รุ่งเช้า ณ ชุมชนช่างตีเหล็กในจันทบุรี พ.ศ. 2310",
+    "K:{name} ข้าถามคนที่มาส่งน้ำแล้ว เขาบอกว่ามีช่างชื่อเพิ่มอยู่ในชุมชนนี้",
+    "H:เพิ่ม... ใช่ลุงของนายไหม",
+    "K:ข้ายังไม่กล้าดีใจ ไปดูก่อนเถิด",
+    {
+     "by": "ch.last",
+     "0": [
+      "K:เมื่อคืนที่เอ็งบอกให้ข้าพัก ข้าหลับได้จริง ๆ ขอบน้ำใจ"
+     ],
+     "1": [
+      "K:ข้ามีแรงเดินต่อเพราะเอ็งไม่ยอมทิ้งเรื่องตรานั่น"
+     ]
+    }
+   ]
+  },
+  {
+   "walk": 0.39,
+   "act": "เข้าโรงตีเหล็ก",
+   "hint": "ตามกล้าไปที่โรงตีเหล็ก"
+  },
+  {
+   "say": [
+    "N:เสียงค้อนกระทบทั่งดังเป็นจังหวะ กล้าหยุดเดินทันที",
+    "K:ลุงเพิ่ม!",
+    "B:กล้ารึ... ข้าคิดว่าจะไม่ได้เห็นหน้าเอ็งอีกแล้ว",
+    "K:แม่ข้าอยู่ที่ใดขอรับ",
+    "B:แม่เอ็งปลอดภัย นางพักช่วยหุงข้าวอยู่กับคนพลัดถิ่น ข้าเองเพิ่งกลับจากส่งเครื่องมือ",
+    "H:(ในที่สุด... กล้าก็พบคนที่เฝ้าตามหา)",
+    "B:แล้วเด็กหนุ่มผู้นี้คือใคร",
+    "K:เขาชื่อ {name} ถ้าไม่มีเขาข้าคงไม่ได้มาถึงนี่",
+    "H:ผมกำลังตามหามีดที่ด้ามมีตราดอกบัวสามกลีบเหนือคลื่นสองเส้น อยู่ในวงกลมครับ",
+    "B:ตราดอกบัวเหนือคลื่นนั่นเป็นตราบ้านเราจริง แต่ข้าไม่เคยทำมีดด้ามดำตามที่เอ็งว่า",
+    "K:ไม่เคยทำ? แล้วเอ็งไปเห็นมาจากไหนกัน"
+   ]
+  },
+  {
+   "c": "truth",
+   "o": [
+    [
+     "บอกความจริงว่าผมมาจากอนาคต",
+     "honesty familyTruth",
+     [
+      "K:ข้าฟังแล้วไม่เข้าใจทั้งหมด แต่เชื่อว่าเอ็งไม่ได้คิดหลอก",
+      "B:เรื่องแปลกนัก ข้าจะไม่ตัดสินเอ็งด้วยคำพูดเพียงอย่างเดียว"
+     ]
+    ],
+    [
+     "บอกว่าผมเห็นมีดจากสมุดของคุณตา",
+     "curiosity familyClue",
+     [
+      "B:สมุดของตาเอ็งหรือ ตรานี้อาจตกทอดต่อกันได้",
+      "K:ถ้าเรารู้ว่ามันถูกสร้างเมื่อใด เราคงหาคำตอบได้"
+     ]
+    ],
+    [
+     "ยังไม่บอกเรื่องเวลา ขอให้ช่วยดูตรา",
+     "trust",
+     [
+      "B:ได้ ข้าไม่เร่งเอ็ง แต่เรื่องนี้ต้องระวังอย่าให้คนเข้าใจผิด",
+      "K:เมื่อพร้อมแล้วค่อยเล่าก็ได้"
+     ]
+    ]
+   ]
+  },
+  {
+   "say": [
+    "B:ข้ามีแผ่นเหล็กสำหรับทดลองตราอยู่ เอ็งลองช่วยข้าคัดเครื่องมือที่ซ่อมเสร็จก่อน",
+    "H:ได้ครับ",
+    "B:อย่ากังวลเรื่องทำไม่ทัน คนในบ้านช่วยกันได้",
+    {
+     "by": "prev.archery",
+     "hi": [
+      "K:เอ็งฝึกจับจังหวะมาดีแล้ว ลองใช้สมาธิแบบเดิม"
+     ],
+     "lo": [
+      "K:จำที่พี่มั่นสอนไว้ พลาดก็เริ่มจังหวะใหม่"
+     ],
+     "threshold": 3
+    }
+   ]
+  },
+  {
+   "walk": 0.58,
+   "act": "ช่วยงานช่าง",
+   "hint": "ไปข้างเตา"
+  },
+  {
+   "game": "ring",
+   "key": "forge",
+   "rounds": 6,
+   "label": "จังหวะงานช่าง",
+   "tip": "จับจังหวะวงสีอ่อนให้ตรงวงทอง ทักษะธนูเดิมช่วยให้ช่วงเวลาผ่อนคลายขึ้น"
+  },
+  {
+   "say": [
+    {
+     "by": "sc.forge",
+     "hi": [
+      "B:มือเอ็งนิ่งดี ข้าจัดงานได้ทันก่อนคนมารับ"
+     ],
+     "lo": [
+      "B:บางจังหวะไม่ตรง แต่ไม่เป็นไร เราช่วยกันจนเสร็จ"
+     ],
+     "threshold": 3
+    },
+    "B:ข้าทำเครื่องมือให้คนกลับไปเพาะปลูกด้วย ไม่ใช่ทำของให้กองกำลังอย่างเดียว",
+    "H:ต่อให้บ้านเมืองพ้นศึก แต่ถ้าทุกคนไม่มีเครื่องมือหรืออาหาร ก็คงเริ่มชีวิตใหม่ไม่ได้",
+    "K:ข้าอยากเป็นช่างอย่างลุง ทำของให้คนมีบ้านกลับไป",
+    "B:เอ็งเลือกได้เสมอ ว่าจะใช้แรงที่มีเพื่ออะไร"
+   ]
+  },
+  {
+   "walk": 0.68,
+   "act": "ทักแม่แป้น",
+   "hint": "ไปศาลาแจกเสบียง"
+  },
+  {
+   "say": [
+    "A:กล้า! ผู้ใดพาเอ็งมารึ",
+    "K:แม่! ข้าตามหามาตั้งหลายวัน",
+    "A:เห็นเอ็งปลอดภัย แม่ก็ไม่อยากได้สิ่งใดอีกแล้ว",
+    "H:(แม่ของผมเองก็คงกำลังรอผมเหมือนกัน)",
+    "A:เด็กน้อย เอ็งหน้าเศร้านัก มีคนรออยู่ที่บ้านหรือ",
+    "H:ครับ ผมยังไม่รู้จะกลับอย่างไร",
+    "A:จงรักษาความหวังไว้ แต่ระหว่างที่อยู่กับเรา อย่าอดข้าวเสียล่ะ"
+   ]
+  },
+  {
+   "c": "keepsake",
+   "o": [
+    [
+     "ขอคัดรูปตราไว้เพื่อค้นหาความจริง",
+     "familyClue curiosity",
+     [
+      "B:ข้าจะวาดให้ เอ็งอย่าเพิ่งเชื่อว่าตราเพียงอย่างเดียวบอกเรื่องราวทั้งหมดได้"
+     ]
+    ],
+    [
+     "สัญญาว่าจะช่วยกล้าและครอบครัวก่อน",
+     "friendship promise",
+     [
+      "K:{name} ข้าจะไม่ลืมคำนี้",
+      "A:แม่ขอให้เอ็งได้กลับไปหาคนของเอ็งเช่นกัน"
+     ]
+    ]
+   ]
+  },
+  {
+   "say": [
+    "M:ช่างเพิ่ม ของที่เตรียมไว้ส่งไปที่ท่าน้ำได้หรือยัง",
+    "B:เรียบร้อยแล้วขอรับ",
+    "M:กล้า พรุ่งนี้ที่ท่าน้ำต้องการคนช่วยตรวจเสบียง พระยาตากกำลังรวบรวมกำลังและเรือ",
+    "H:(ถึงเราจะกลับบ้านได้ในวันหนึ่ง แต่คนเหล่านี้ยังต้องใช้ชีวิตต่อ)",
+    "K:เอ็งจะไปกับข้าหรือไม่",
+    "H:ไปสิ เรามีเรื่องที่ต้องทำอีกมาก",
+    "N:กล้าฝากแม่ไว้กับลุงเพิ่ม สองเพื่อนออกเดินทางสู่ท่าเรือพร้อมตราที่คุ้นตา แต่มีดที่ตามหายังไม่มีอยู่ตรงหน้า"
+   ]
+  }
+ ]
+};</script>
+<script src="s910.js?v=1"></script></body></html>
