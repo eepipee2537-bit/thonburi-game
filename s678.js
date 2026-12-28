@@ -47,8 +47,8 @@ function cells(im,cols,rows){
   }));
 }
 const atlas=(src,cols,rows,done)=>{const i=new Image();i.onload=()=>done(cells(i,cols,rows));i.src=src;return i};
-let klaCells=null,vilCells=null,newCells=null;
-const walkImg=atlas("s04-kla-walk.webp",4,1,c=>klaCells=c[0]),vil=atlas("s03-villagers.webp",4,2,c=>vilCells=c),newImg=atlas("s06-npcs.webp",3,1,c=>newCells=c[0]);
+let klaCells=null,vilCells=null,newCells=null,refCells=null;
+const walkImg=atlas("s04-kla-walk.webp",4,1,c=>klaCells=c[0]),vil=atlas("s03-villagers.webp",4,2,c=>vilCells=c),newImg=atlas("s06-npcs.webp",3,1,c=>newCells=c[0]),refImg=atlas("s04-refugees.webp",3,1,c=>refCells=c[0]);
 const WHO={H:NAME,K:"กล้า",M:"นายหมู่มั่น",T:"พระยาตาก",C:"ชื่น",V:"แม่ค้าบัว",R:"ลุงคง",N:"บรรยาย"};
 
 /* สถานะ */
@@ -146,7 +146,7 @@ function ui(){
   const t=ex&&S.goal?S.goal.hint+(S.goal.walk>S.x+.09?" →":S.goal.walk<S.x-.09?" ←":""):"";if($("hint").textContent!==t)$("hint").textContent=t;
 }
 function shadow(x,y,rx){g.fillStyle="#1e0c0450";g.beginPath();g.ellipse(x,y-3,rx,11,0,0,7);g.fill()}
-function cut(im,r,x,y,h,flip){const k=h/r[3];g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,r[0],r[1],r[2],r[3],-r[4]*k,-h,r[2]*k,h);g.restore()}
+function cut(im,r,x,y,h,flip){const k=h/r[3];g.save();g.translate(x,y);if(SCENE.night){const warm=Math.max(0,1-Math.abs(x/W-.5)*2.4);g.filter="brightness("+(0.70+warm*.22)+") saturate(.86)";}if(flip)g.scale(-1,1);g.drawImage(im,r[0],r[1],r[2],r[3],-r[4]*k,-h,r[2]*k,h);g.restore()}
 const breath=(p,f)=>still?1:1+.004*Math.sin(T*6.283/p+f);
 const ORDER={M:0,T:1,C:2};
 function actor(w){
@@ -156,7 +156,8 @@ function actor(w){
   if(w==="M"&&ready(npcs4))draw(npcs4,[180,43,105,317,52]);
   else if(w==="T"&&ready(boat))draw(boat,[126,76,213,643,106]);
   else if(w==="V"&&ready(npcs3))draw(npcs3,[179,42,107,319,53]);
-  else if((w==="C"||w==="R")&&vilCells)draw(vil,vilCells[w==="C"?0:1][0]);
+  else if(w==="R"&&refCells)draw(refImg,refCells[2]);
+  else if(w==="C"&&vilCells)draw(vil,vilCells[0][0]);
 }
 const folk=[{row:0,x:.3,a:.12,b:.45,d:1,v:.03},{row:1,x:.75,a:.55,b:.92,d:-1,v:.026}].map(o=>({...o,wait:0,dist:0}));
 function villagers(dt){
@@ -196,6 +197,7 @@ function tick(t){
   gameTick(dt);
   g.clearRect(0,0,W,H);if(ready(bg))g.drawImage(bg,0,0,W,H);
   if(SCENE.night&&bgFallback){g.fillStyle="rgba(14,22,58,.55)";g.fillRect(0,0,W,H)}
+  if(SCENE.night&&!still){const x=W*.50,y=H*.70,r=H*.18,light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,"rgba(255,157,58,"+(.08+.025*Math.sin(T*7)+.01*Math.sin(T*19))+")");light.addColorStop(1,"rgba(255,157,58,0)");g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2)}
   villagers(dt);for(const w of Object.keys(SCENE.cast))if(visibleActor(w))actor(w);drawKla(dt);hero();air();ui();
 }
 let autoNext=0;
