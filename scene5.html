@@ -43,7 +43,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 </div>
 <div id="fade"></div>
  
-<div id="end" hidden><b>สิ้นสุดฉาก 5 — รอฉาก 6</b></div>
+<div id="end" hidden><b>กำลังเดินทางสู่ค่ายฝึก…</b></div>
 <script src="dialogue.js"></script>
 <script>
 "use strict";
@@ -160,7 +160,7 @@ async function finale(){
   await say(K,"เมื่อถึงตะวันออก เราจะรู้ว่าตรานี้พาเราไปที่ใด");
   D.hide();go(5);ui();$("fade").style.opacity=1;setTimeout(ending,900);
 }
-function ending(){stop();D.hide();S.mode="end";$("end").hidden=false;ui()}
+let departing=false;function ending(){if(departing)return;departing=true;stop();D.hide();S.mode="end";$("end").hidden=false;ui();setTimeout(()=>location.replace("scene6.html#from-s05"),1100)}
  
 /* ควบคุม */
 const near=()=>P.step===1&&Math.abs(S.x-.54)<.17?{label:"เข้าไปที่เพิง (E)",go:()=>{if(S.x>.42)walkTo(.41,meet);else meet()}}:null;
