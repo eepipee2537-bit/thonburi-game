@@ -52,12 +52,12 @@ const NAME=(read("thonburi_player_name")||read("thonburi_player_name","sessionSt
 if(!NAME)location.replace("./index.html");
 /* save: บันทึกทีละบทสนทนา โหลดซ้ำจึงไม่บวกแต้มซ้ำ */
 const prev=(json("thonburi_s002")||{}).run||null;
-const fresh=()=>({run:prev,stage:"arrive",clothed:false,merchantChoice:null,delivered:false,klaChoice:null,trust:0,curiosity:0,compassion:0,journal:[]});
+const fresh=()=>({run:prev,stage:"arrive",x:null,clothed:false,merchantChoice:null,delivered:false,klaChoice:null,trust:0,curiosity:0,compassion:0,journal:[]});
 let P=json(KEY);if(!P||(prev&&P.run!==prev))P=fresh();P=Object.assign(fresh(),P);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};save();
 if(location.hash==="#from-s02")history.replaceState(null,"",location.pathname);
 const note=t=>{if(!P.journal.includes(t))P.journal.push(t)};
- 
+
 /* เสียงเดิมใน repo เท่านั้น */
 let vol={music:70,amb:60,sfx:80,mute:false};Object.assign(vol,json("thonburi_audio")||{});
 const snd=(f,v,loop)=>{const a=new Audio(f);a.loop=loop;a.volume=Math.max(0,Math.min(1,v));return a};
@@ -77,16 +77,16 @@ for(const ev of["pointerdown","keydown"])addEventListener(ev,sound,true);
 addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.classList.contains("pad")&&!vol.mute){click.currentTime=0;click.play().catch(()=>{})}},true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){music.pause();amb.pause()}else sound()});
 muted();
- 
+
 /* ภาพ */
 const failed=[],img=src=>{const i=new Image();i.onerror=()=>failed.push(src);i.src=src;return i},ready=i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0;
-const bg=img("s03-bg.webp"),cloth=img("s03-hero.webp"),sheet=img("s03-npcs.webp"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
+const bg=img("s03-bg.webp"),bgB=img("s03-bg-b.webp"),cloth=img("s03-hero.webp"),sheet=img("s03-npcs.webp"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
 /* [x,y,w,h,กึ่งกลางตัว] จากแผ่นภาพจริง */
 const HERO=[[74,80,191,634,105],[381,81,248,628,128],[739,81,199,633,110],[1050,81,247,629,129]];
 const NPC={
  put:{name:"ป้าพุด",x:.55,h:TALL*.98,phase:1.2,pose:[[179,42,107,319,53],[584,42,151,319,97],[1050,44,100,317,49]]},
- kla:{name:"กล้า",x:.8,h:TALL*1.03,phase:3.4,pose:[[181,402,108,337,50],[583,402,154,337,96],[1049,403,108,336,50]]}};
- 
+ kla:{name:"กล้า",x:1.78,h:TALL*1.03,phase:3.4,pose:[[181,402,108,337,50],[583,402,154,337,96],[1049,403,108,336,50]]}};
+
 /* บทสนทนา */
 const S={x:.08,dir:1,mode:"busy",target:null,then:null,moving:false,dist:0,frame:-1,speaker:"",with:"",lines:0},held={left:false,right:false};
 let advance=null,last=0,T=0;
@@ -99,18 +99,23 @@ async function choose(list){
   await say(NAME,list[i]);return i;
 }
 const N="บรรยาย",wait=ms=>new Promise(ok=>setTimeout(ok,ms));
-function explore(){S.mode="explore";S.with="";$("box").hidden=true;ui()}
+const MINX=.05,MAXX=1.94,clampX=x=>Math.max(MINX,Math.min(MAXX,x));
+let cam=0,savedAt=0;
+const camTo=()=>Math.max(0,Math.min(W,S.x*W-W*.5));
+function explore(){S.mode="explore";S.with="";P.x=S.x;save();$("box").hidden=true;ui()}
 async function meetPut(){
   const n=NPC.put.name;S.with="put";S.lines=0;S.dir=NPC.put.x>S.x?1:-1;
-  if(P.merchantChoice!==null){await say(n,P.klaChoice===null?"กล้าอยู่ทางโน้น ใกล้ทางไปวัด":"ไปดีมาดีเถิด");return explore()}
+  if(P.merchantChoice!==null){await say(n,P.klaChoice===null?"เดินไปทางขวาเรื่อย ๆ พ้นศาลาไปทางวัด กล้ารออยู่ที่นั่น":"ไปดีมาดีเถิด");return explore()}
   await say(n,"ลุงเรืองฝากเอ็งมารึ? แต่งกายเช่นนี้ใครเห็นก็สะดุดตา");
   const c=await choose(["ป้าช่วยหาเสื้อให้ผมได้ไหมครับ","ผมช่วยงานป้าแลกเสื้อผ้าได้ไหมครับ"]);
   await say(n,c===0?"ได้สิ เอาชุดเรียบ ๆ นี่ไปใส่เสียก่อน ข้ายังไม่รู้จักเอ็งนัก อย่าให้มีเรื่องมาถึงร้านข้าก็แล้วกัน":"รู้จักเอาแรงแลกของ ข้าชอบ เปลี่ยนชุดนี้ก่อน แล้วเอาผ้าห่อนี้ไปให้กล้าที่ทางไปวัดที");
   P.merchantChoice=c;P.trust+=c;P.clothed=true;
+
   note(c===0?"ป้าพุดให้ชุดเรียบแก่ข้า ผู้คนที่นี่ช่วยกันแม้กับคนแปลกหน้า":"ข้ารับส่งผ้าให้ป้าพุดแลกชุดใหม่ ที่นี่แรงกายก็แลกของได้");
   S.mode="busy";$("box").hidden=true;ui();$("fade").style.opacity=1;save();await wait(500);$("fade").style.opacity=0;await wait(300);
   await say(n,"อย่างนี้ค่อยกลมกลืนกับคนแถวนี้หน่อย");
-  await say(N,c===1?"ห่อผ้าอยู่ในอ้อมแขน กล้าอยู่ทางขวา ใกล้ทางไปวัด":"ผู้คนยังจับจ่ายแลกเปลี่ยนกัน แม้สีหน้าจะดูกังวล");
+  await say(n,"กล้าอยู่ทางไปวัด เอ็งเดินไปทางขวาเรื่อย ๆ พ้นหมู่เรือนข้างหน้าก็จะเจอ");
+  await say(N,c===1?"ห่อผ้าอยู่ในอ้อมแขน ทางไปวัดอยู่ทางขวา":"ผู้คนยังจับจ่ายแลกเปลี่ยนกัน แม้สีหน้าจะดูกังวล");
   explore();
 }
 async function meetKla(){
@@ -118,15 +123,16 @@ async function meetKla(){
   if(!P.clothed){await say(NAME,"แต่งตัวแบบนี้เข้าไปทักใครคงไม่ดี ไปหาป้าพุดที่ร้านผ้าก่อน");return explore()}
   if(P.klaChoice!==null)return closing();
   await say(n,P.merchantChoice===1?"ผ้าของป้าพุดรึ ขอบใจมาก กำลังรออยู่พอดี":"เดี๋ยวก่อนนะ ข้ากำลังมัดห่อผ้าให้แน่น");
-  await say(N,"กล้าผูกเชือกรอบห่อผ้า แล้วขมวดปมเป็นเครื่องหมายประจำครอบครัว");
-  await say(NAME,"เครื่องหมายนี้... คุ้นตาเหลือเกิน เคยเห็นที่ไหนกันนะ");
+  await say(N,"กล้าผูกเชือกรอบห่อผ้า แล้วติดแถบผ้าที่มีตราประจำครอบครัว เป็นดอกบัวเหนือคลื่นสองเส้นในวงกลม");
+  await say(NAME,"ตรานี้... เหมือนที่เห็นในสมุดของตาเลย");
   const c=await choose(["เครื่องหมายนี้หมายถึงอะไร","เจ้าจะเดินทางไปไหน","ข้าช่วยเจ้าถือของได้ไหม"]);
   await say(n,["ที่บ้านข้าผูกกันมาแต่รุ่นพ่อ ของของใครจะได้ไม่ปนกัน แม่ว่าเห็นแล้วก็รู้ว่ามีคนรออยู่ที่เรือน","ข้าจะไปวัด ได้ยินว่าที่นั่นมีคนเอาข่าวมาเล่า","ขอบน้ำใจ ถืออีกปลายหนึ่งให้ที ไม่ค่อยมีใครถามข้าเช่นนี้หรอก"][c]);
+
   await say(n,"ครอบครัวข้ากำลังเดือดร้อนเพราะศึกสงคราม ข้าจะไปฟังข่าวที่วัด");
   await say(n,"เอ็งไปด้วยกันไหม เผื่อจะได้ความเรื่องที่เอ็งตามหา");
   P.klaChoice=c;P[["curiosity","trust","compassion"][c]]++;
   if(P.merchantChoice===1&&!P.delivered){P.delivered=true;P.trust++}
-  note("กล้าผูกปมเครื่องหมายครอบครัวไว้บนเชือกห่อผ้า ข้ารู้สึกคุ้นอย่างบอกไม่ถูก");
+  note("ห่อผ้าของกล้ามีตราดอกบัวเหนือคลื่นสองเส้นในวงกลม เหมือนในสมุดของตา");
   note("ครอบครัวของกล้าเดือดร้อนจากสงคราม เราจะไปฟังข่าวที่วัดด้วยกัน");
   save();closing();
 }
@@ -138,6 +144,7 @@ async function closing(){
   P.stage="end";save();ending();
 }
 function list(el){el.textContent="";for(const t of P.journal.length?P.journal:["ยังไม่มีบันทึก"]){const p=document.createElement("p");p.textContent="• "+t;el.append(p)}}
+
 function ending(){stop();S.mode="end";$("box").hidden=true;$("journal").hidden=true;list($("sum"));$("end").hidden=false;ui();$("home").focus()}
 function restart(){for(const k of["thonburi_s00","thonburi_s001","thonburi_s01","thonburi_s002",KEY])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
 $("again").onclick=$("home").onclick=restart;
@@ -151,10 +158,11 @@ function approach(k){ /* เว้นระยะจากมือที่ผ�
   if(S.x<n.x?S.x<=to+.005&&n.x-S.x<.125:S.x>=to-.005&&S.x-n.x<.125)go();else walkTo(to,go);
 }
 const interact=()=>{if(S.mode==="explore"){const k=near();k&&approach(k)}};
-function walkTo(x,then){if(S.mode!=="explore")return;S.target=Math.max(.05,Math.min(.94,x));S.then=then||null}
+function walkTo(x,then){if(S.mode!=="explore")return;S.target=clampX(x);S.then=then||null}
 cv.addEventListener("pointerdown",e=>{
   if(advance)return advance();if(S.mode!=="explore")return;
-  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,k=Object.keys(NPC).find(k=>Math.abs(x-NPC[k].x)<.05&&y>.52);
+
+  const r=cv.getBoundingClientRect(),x=((e.clientX-r.left)/r.width*W+cam)/W,y=(e.clientY-r.top)/r.height,k=Object.keys(NPC).find(k=>Math.abs(x-NPC[k].x)<.05&&y>.52);
   if(k)approach(k);else if(y>.6)walkTo(x);
 });
 $("next").onclick=()=>advance&&advance();$("act").onclick=interact;
@@ -170,13 +178,14 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>{if(KEYS[e.code])held[KEYS[e.code]]=false});
 addEventListener("blur",()=>held.left=held.right=false);
  
+
 /* วาด */
 function ui(){
   const ex=S.mode==="explore",k=ex&&near();
   $("left").hidden=$("right").hidden=$("jbtn").hidden=!ex;$("act").hidden=!k;
   if(k){const t="คุยกับ"+NPC[k].name+" (E)";if($("act").textContent!==t)$("act").textContent=t}
   $("hint").hidden=!ex;$("top").hidden=S.mode==="end";
-  const t=!P.clothed?"หาเสื้อผ้าจากป้าพุดที่ร้านผ้า":"เดินต่อไปหากล้า ใกล้ทางไปวัด";if($("hint").textContent!==t)$("hint").textContent=t;
+  const t=!P.clothed?"หาเสื้อผ้าจากป้าพุดที่ร้านผ้า":S.x<NPC.kla.x-.2?"เดินไปทางขวา → หากล้าใกล้ทางไปวัด":"คุยกับกล้า";if($("hint").textContent!==t)$("hint").textContent=t;
 }
 const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
 function shadow(x,rx){g.fillStyle="#1e0c0448";g.beginPath();g.ellipse(x,FEET-3,rx,11,0,0,7);g.fill()}
@@ -186,6 +195,7 @@ const breath=(period,phase)=>still?1:1+.004*Math.sin(T*6.283/period+phase);
 function npc(k){
   if(!ready(sheet))return;const n=NPC[k],talking=S.mode==="talk"&&S.speaker===n.name;
   let p=0;if(S.mode==="talk"&&S.with===k)p=talking?(S.lines%2?1:0):S.speaker===NAME?2:0;
+
   const q=n.pose[p],r=q&&q[0]+q[2]<=sheet.naturalWidth?q:n.pose[0];
   shadow(n.x*W,56);cut(sheet,r,n.x*W,n.h*r[3]/n.pose[0][3]*breath(talking?2.6:4.4,n.phase),false);
 }
@@ -196,20 +206,67 @@ function hero(){
   if(S.moving&&walk.every(ready)){const i=walk[f];cut(i,[0,0,i.naturalWidth,i.naturalHeight,CXW[f]],x,TALL*i.naturalHeight/Math.max(...walk.map(w=>w.naturalHeight)),S.dir>0)}
   else if(ready(idle))cut(idle,[0,0,idle.naturalWidth,idle.naturalHeight,47],x,h,S.dir<0);
 }
-/* บรรยากาศ: น้ำ หมอก นก ใบไม้ร่วง ภาพพื้นหลังไม่ขยับ */
-const K=W/1344,WATER=[[455,452,98,22],[470,478,82,30],[250,552,120,22]];
+/* โลกกว้างสองจอ: ประกอบครั้งเดียว กลบรอยต่อด้วยขอบภาพซ้ายสะท้อนแบบไล่จาง */
+let world=null;
+function compose(){
+  if(world||!ready(bg)||!ready(bgB))return;
+  const c=document.createElement("canvas");c.width=W*2;c.height=H;const x=c.getContext("2d");x.drawImage(bg,0,0,W,H);x.drawImage(bgB,W,0,W,H);
+  const n=140,t=document.createElement("canvas");t.width=n;t.height=H;const y=t.getContext("2d");
+  y.save();y.translate(n,0);y.scale(-1,1);y.drawImage(bg,bg.naturalWidth*(1-n/W),0,bg.naturalWidth*n/W,bg.naturalHeight,0,0,n,H);y.restore();
+  const q=y.createLinearGradient(0,0,n,0);q.addColorStop(0,"#000");q.addColorStop(1,"#0000");y.globalCompositeOperation="destination-in";y.fillStyle=q;y.fillRect(0,0,n,H);
+  x.drawImage(t,W,0);world=c;
+}
+const K=W/1344,WATER=[[455,452,98,22],[470,478,82,30],[250,552,120,22],[2122,424,70,38]];
+/* พุ่มใบล้วนตามพิกัดภาพ: cx,cy,rx,ry (ภาพ B บวก 1344) */
+const TREES=[[345,135,62,40],[780,262,82,52],[1150,62,140,55],[1494,66,135,58],[1724,142,68,40],[2524,66,125,60]];
+function trees(){
+  if(still||!world)return;
+  TREES.forEach(([tx,ty,rx,ry],n)=>{
+    const x=tx*K,y=ty*K,a=rx*K,b=ry*K;if(x+a<cam||x-a>cam+W)return;
+    g.save();g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.clip();
+    for(let p=Math.max(0,y-b);p<y+b;p+=5){const u=(p-y)/b,dx=Math.sin(T*1.6+n+p*.045)*5*Math.max(0,1-u*u);
+      g.drawImage(world,x-a-8,p,a*2+16,5,x-a-8+dx,p,a*2+16,5)}
+    g.restore();
+  });
+}
 function ambient(dt){
   g.save();g.beginPath();for(const[x,y,w,h]of WATER)g.rect(x*K,y*K,w*K,h*K);g.clip();
-  window.ThonburiMotion?.river(g,bg,dt); /* จำกัดให้วาดได้เฉพาะพื้นน้ำของฉากนี้ */
-  g.lineWidth=2;for(let i=0;i<24;i++){const[x,y,w,h]=WATER[i%3],a=Math.max(0,Math.sin(T*1.3+i*2.1))*.3,px=(x+(i*37+(still?0:T*5))%w)*K,py=(y+(i*13)%h)*K;
+  window.ThonburiMotion?.river(g,bg,dt); /* วาดได้เฉพาะพื้นน้ำ */
+  g.lineWidth=2;for(let i=0;i<32;i++){const[x,y,w,h]=WATER[i%4],a=Math.max(0,Math.sin(T*1.3+i*2.1))*.3,px=(x+(i*37+(still?0:T*5))%w)*K,py=(y+(i*13)%h)*K;
     g.strokeStyle=`rgba(232,244,240,${a})`;g.beginPath();g.moveTo(px,py);g.lineTo(px+14,py);g.stroke()}
   g.restore();
-  for(let i=0;i<2;i++){g.save();g.translate((520+i*90+(still?0:Math.sin(T*.2+i)*50))*K,(455+i*18)*K);g.scale(1,.18);const q=g.createRadialGradient(0,0,0,0,0,130);q.addColorStop(0,"rgba(232,238,232,.16)");q.addColorStop(1,"rgba(232,238,232,0)");g.fillStyle=q;g.beginPath();g.arc(0,0,130,0,7);g.fill();g.restore()}
   if(still)return;
   g.strokeStyle="rgba(50,58,62,.55)";g.lineWidth=2;
-  for(let i=0;i<3;i++){const x=((T*20+i*36+500)%2000)-100,y=105+i*16+Math.sin(T*.6+i)*7,f=Math.sin(T*7+i*2)*4;g.beginPath();g.moveTo(x-7,y-f);g.quadraticCurveTo(x-3,y-2,x,y);g.quadraticCurveTo(x+3,y-2,x+7,y-f);g.stroke()}
+  for(let i=0;i<3;i++){const x=((T*20+i*36+500)%3400)-100,y=105+i*16+Math.sin(T*.6+i)*7,f=Math.sin(T*7+i*2)*4;g.beginPath();g.moveTo(x-7,y-f);g.quadraticCurveTo(x-3,y-2,x,y);g.quadraticCurveTo(x+3,y-2,x+7,y-f);g.stroke()}
   g.fillStyle="rgba(120,132,52,.75)";
-  for(let i=0;i<6;i++){const p=(T*.07+i/6)%1,x=[820,1480,900][i%3]+Math.sin(T*1.4+i)*22,y=200+p*420;g.save();g.translate(x,y);g.rotate(T*1.5+i);g.globalAlpha=Math.sin(p*3.14);g.beginPath();g.ellipse(0,0,6,2.5,0,0,7);g.fill();g.restore()}
+  for(let i=0;i<8;i++){const p=(T*.07+i/8)%1,x=[820,1480,900,1780,3000][i%5]+Math.sin(T*1.4+i)*22,y=200+p*420;g.save();g.translate(x,y);g.rotate(T*1.5+i);g.globalAlpha=Math.sin(p*3.14);g.beginPath();g.ellipse(0,0,6,2.5,0,0,7);g.fill();g.restore()}
+}
+/* ชาวบ้านเดินสวน: แผ่น 4x2 (ยืน, ก้าวซ้าย, ผ่าน, ก้าวขวา) ไม่มีภาพก็ไม่แสดง */
+const VFACE=1; /* 1 = ภาพต้นฉบับหันขวา, -1 = หันซ้าย */
+const vil=new Image();let cells=null;
+vil.onload=()=>{
+  const cw=Math.floor(vil.naturalWidth/4),ch=Math.floor(vil.naturalHeight/2);if(cw<8||ch<8)return;
+  cells=[0,1].map(row=>[0,1,2,3].map(col=>{
+    let box=[0,0,cw,ch];
+    try{const c=document.createElement("canvas");c.width=cw;c.height=ch;const x=c.getContext("2d");x.drawImage(vil,col*cw,row*ch,cw,ch,0,0,cw,ch);
+      const d=x.getImageData(0,0,cw,ch).data;let l=cw,t=ch,rr=-1,bt=-1;
+      for(let j=0;j<ch;j++)for(let i=0;i<cw;i++)if(d[(j*cw+i)*4+3]>128){if(i<l)l=i;if(i>rr)rr=i;if(j<t)t=j;if(j>bt)bt=j}
+      if(rr>=0){let sum=0,n=0;for(let j=t;j<t+(bt-t)*.18;j++)for(let i=l;i<=rr;i++)if(d[(j*cw+i)*4+3]>128){sum+=i;n++}box=[l,t,rr-l+1,bt-t+1,n?sum/n-l:(rr-l)/2]}
+    }catch(e){}
+    return[col*cw+box[0],row*ch+box[1],box[2],box[3],box[4]??box[2]/2];
+  }));
+};
+vil.src="s03-villagers.webp";
+const folk=[{row:0,x:.95,a:.7,b:1.45,d:1,y:.872,v:.05},{row:1,x:1.5,a:1.05,b:1.93,d:-1,y:.886,v:.042}].map(o=>({...o,wait:0,dist:0}));
+function villagers(dt){
+  if(!cells||!ready(vil))return;
+  for(const f of folk){
+    const hold=S.mode!=="explore"&&Math.abs(f.x-S.x)<.25;let moving=false;
+    if(f.wait>0)f.wait-=dt;else if(!hold&&!still){f.x+=f.d*f.v*dt;f.dist+=f.v*dt*W;moving=true;if(f.x>f.b||f.x<f.a){f.x=Math.max(f.a,Math.min(f.b,f.x));f.d*=-1;f.wait=1.5}}
+    const set=cells[f.row],c=set[moving?[1,2,3,2][Math.floor(f.dist/34)%4]:0],k=TALL*.86/set[0][3],x=f.x*W,y=f.y*H;
+    g.save();g.translate(x,y);g.fillStyle="#1e0c0438";g.beginPath();g.ellipse(0,-3,44,8,0,0,7);g.fill();if(f.d!==VFACE)g.scale(-1,1);
+    g.drawImage(vil,c[0],c[1],c[2],c[3],-c[4]*k,-c[3]*k,c[2]*k,c[3]*k);g.restore();
+  }
 }
 function tick(t){
   requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000||0);last=t;
@@ -218,21 +275,25 @@ function tick(t){
   if(S.mode==="explore"){v=(held.right?1:0)-(held.left?1:0);
     if(!v&&S.target!==null){const d=S.target-S.x;if(Math.abs(d)<.004){S.target=null;const f=S.then;S.then=null;f&&f()}else v=Math.sign(d)}}
   S.moving=false;
-  if(S.mode==="explore"&&v){const old=S.x;S.x=Math.max(.05,Math.min(.94,S.x+v*.15*dt));S.dir=v;S.moving=S.x!==old;S.dist+=Math.abs(S.x-old)*W;
+  if(S.mode==="explore"&&v){const old=S.x;S.x=clampX(S.x+v*.175*dt);S.dir=v;S.moving=S.x!==old;S.dist+=Math.abs(S.x-old)*W;
     const f=Math.floor(S.dist/62)%4;if(S.moving&&f!==S.frame){S.frame=f;if(f===1||f===3)step()}}
   if(!S.moving){S.dist=0;S.frame=-1}
-  g.clearRect(0,0,W,H);if(ready(bg)){g.drawImage(bg,0,0,W,H);ambient(dt)}
-  npc("put");npc("kla");hero();ui();
+  compose();
+  const goal=camTo();cam+=(goal-cam)*(1-Math.exp(-dt*6));if(Math.abs(goal-cam)<.5)cam=goal;
+  if(S.mode==="explore"&&t-savedAt>1000&&P.x!==S.x){savedAt=t;P.x=S.x;save()}
+  g.clearRect(0,0,W,H);g.save();g.translate(-Math.round(cam),0);
+  if(world)g.drawImage(world,0,0);else if(ready(bg))g.drawImage(bg,0,0,W,H);
+  trees();ambient(dt);villagers(dt);npc("put");npc("kla");hero();
+  g.restore();ui();
   if(failed.length){$("hint").hidden=false;$("hint").textContent="โหลดภาพไม่สำเร็จ: "+failed.join(", ")}
 }
 async function start(){
   if(P.stage==="end")return ending();
-  if(P.klaChoice!==null){S.x=NPC.kla.x-.11;return closing()}
-  if(P.stage==="explore"){S.x=P.clothed?.45:.08;return explore()}
+  if(P.klaChoice!==null){S.x=NPC.kla.x-.11;cam=camTo();return closing()}
+  if(P.stage==="explore"){S.x=Number.isFinite(P.x)?clampX(P.x):P.clothed?.45:.08;cam=camTo();return explore()}
   await say(N,"ทางดินริมน้ำพาเข้าสู่ชุมชน เสียงผู้คนแลกเปลี่ยนข้าวของดังอยู่ข้างหน้า");
   await say(NAME,"ลุงเรืองบอกว่ามีคนหาเสื้อผ้าให้ได้ ต้องรีบก่อนจะมีใครสงสัย");
   P.stage="explore";save();explore();
 }
 if(NAME){requestAnimationFrame(tick);sound();setTimeout(()=>$("fade").style.opacity=0,100);start()}
 </script></body></html>
- 

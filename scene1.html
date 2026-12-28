@@ -28,6 +28,9 @@ h1{font:700 2.8em/1.1 Georgia,serif;letter-spacing:.18em;color:#f0c96a}
 #flash{background:#fff}
 #box.cine{left:14%;right:14%;top:50%;bottom:auto;transform:translateY(-50%);max-height:80%;text-align:center;background:#0d0906;border:1px solid #c9a45a;padding:1.4em}
 .cine #next{float:none;margin-top:1em}
+#book{position:absolute;left:18%;top:2%;width:64%;aspect-ratio:16/9;background:#1a120c;border:2px solid #c9a45a;box-shadow:0 8px 30px #000a;display:flex;align-items:center;justify-content:center;text-align:center}
+#book img{width:100%;height:100%;object-fit:contain}#book p{padding:1em}
+@media(orientation:portrait){#book{left:2%;width:96%;top:max(56px,env(safe-area-inset-top))}}
 [hidden]{display:none!important}
 @media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{bottom:env(safe-area-inset-bottom,8px);max-height:calc(50vh - 28vw - 16px)}#tag{display:none}}
 </style>
@@ -35,7 +38,7 @@ h1{font:700 2.8em/1.1 Georgia,serif;letter-spacing:.18em;color:#f0c96a}
 <body>
 <div id="stage"><canvas id="cv" width="1600" height="900" aria-label="ฉากบ้านคุณตา"></canvas><div id="flash"></div><div id="fade"></div></div>
 <div id="ui">
- <div id="hint" hidden></div><div id="tag"></div>
+ <div id="book" hidden><img id="bookimg" src="s01-family-book.webp" onerror="this.hidden=true;this.nextElementSibling.hidden=false" alt="หน้าสมุดบันทึกของตระกูล ตราดอกบัวเหนือคลื่นสองเส้นในวงกลม"><p id="bookalt" hidden>สมุดบันทึกของตระกูล — ตราดอกบัวเหนือคลื่นสองเส้นในวงกลม<br>(โหลดภาพไม่สำเร็จ)</p></div><div id="hint" hidden></div><div id="tag"></div>
  <div id="top" hidden><button id="again">เริ่มใหม่</button> <button id="full">เต็มจอ</button></div>
  <div id="box" hidden><div id="who"></div><div id="text" aria-live="polite"></div><div id="choices"></div><button id="next">ถัดไป</button></div>
  <div id="screen" class="screen"><p>กำลังโหลดภาพ…</p></div>
@@ -176,6 +179,7 @@ function save(){try{const{stage,curiosity,family,courage,clue,choices}=S;localSt
 function saved(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&["altar","end"].includes(v.stage)?v:null}catch(e){return null}}
 function screen(html){$("screen").innerHTML=html;$("screen").hidden=false}
 function reset(){
+  clearTimeout(autoNext);$("book").hidden=true;
   Snd.stopAll();walkMs=0;lastStep=-1;footVariant=0;$("snd").hidden=false;$("mix").hidden=true;
   $("box").classList.remove("cine");$("tag").hidden=false;
   gen++;advance=null;held={};S=fresh();
@@ -202,6 +206,7 @@ function show(who,text){
 function say(who,text,pose){
   show(who,text);const next=pose??(who==="คุณตา"?1:0);if(next===2&&S.pose!==2)Snd.sfx("sfx-book");S.pose=next;$("next").hidden=false;$("next").focus();
   const my=gen;lock=performance.now()+180;
+
   return new Promise(ok=>advance=()=>{if(performance.now()<lock||my!==gen)return;advance=null;ok()});
 }
 function choose(list,who=M,text="จะพูดหรือทำอะไรดี"){
@@ -218,6 +223,7 @@ const T="คุณตา",M=NAME,N="บรรยาย";
 async function grandpa(){
   S.dir=-1;
   if(S.stage!=="start"){await say(T,"ไปดูมีดที่โต๊ะหมู่บูชาสิลูก");return explore()}
+
   await say(T,NAME+" กลับมาแล้วเหรอลูก วันนี้ที่โรงเรียนเป็นอย่างไรบ้าง");
   await say(M,"แม่เพิ่งทักมาบอกว่าวันนี้ตาดูแปลก ๆ ตาเป็นอะไรหรือเปล่าครับ");
   await say(T,"ตาไม่เป็นอะไรหรอกลูก แค่อ่านเรื่องเก่า ๆ ของครอบครัวเราอยู่",2);
@@ -228,13 +234,18 @@ async function grandpa(){
   await say(T,["สมุดบันทึกของตระกูลเรา มีเรื่องราวส่งต่อกันมาหลายชั่วอายุคน","บรรพบุรุษของเราคนหนึ่งมีชีวิตอยู่ในช่วงเปลี่ยนผ่านจากกรุงศรีอยุธยาสู่กรุงธนบุรี","มีดเล่มนั้นเป็นมรดกที่ตาได้รับต่อมาจากพ่อของตา"][a],[2,2,1][a]);
   await say(T,"ชายในบันทึกเป็นบรรพบุรุษสายเลือดโดยตรงของเรา",2);
   await say(T,"แต่ชื่อเดิมของเขาไม่เหลืออยู่ในบันทึก เพราะเอกสารเสียหาย",2);
+  $("book").hidden=false;
   await say(T,"บนด้ามมีดที่สืบทอดกันมา มีรอยสลักอยู่",1);
+  await say(T,"ดูในสมุดนี่สิ เป็นตราดอกบัวเหนือคลื่นสองเส้นในวงกลม",2);
+  await say(T,"บรรพบุรุษของเราบันทึกไว้ว่า ตรานี้ตรงกับรอยสลักบนด้ามมีด",2);
   if(await choose(["รอยสลักนั้นหมายถึงอะไรครับ","ทำไมตาถึงให้ผมดูวันนี้ครับ"])===0){
     S.clue=true;await say(T,"ตาเองก็ยังไม่รู้ความหมายทั้งหมด หลานลองสังเกตลายเส้นแล้วจำไว้ให้ดี",1);
+
   }else{
     S.courage++;await say(T,"เพราะวันนี้หลานถามถึงเรื่องนี้ และตาคิดว่าหลานพร้อมจะรับฟังแล้ว",1);
   }
   await say(T,"หากวันหนึ่งหลานหลงทาง จงจำรอยสลักบนมีดเล่มนี้เอาไว้ เพราะบางที... สิ่งที่พาเราไป อาจเป็นสิ่งเดียวที่พาเรากลับมาได้",1);
+  $("book").hidden=true;
   await say(M,"หมายความว่ายังไงครับตา");
   await say(T,"ไปดูรอยสลักบนมีดที่โต๊ะหมู่บูชาก่อนสิลูก");
   S.stage="altar";save();
@@ -244,8 +255,9 @@ async function grandpa(){
 }
 async function altar(){
   S.dir=1;
-  await say(N,"ด้ามมีดสีดำมีรอยสลักที่คุ้นตา ราวกับเคยเห็นที่ไหนมาก่อน",0);
+  await say(N,"ด้ามมีดสีดำมีรอยสลักดอกบัวเหนือคลื่นสองเส้นในวงกลม เหมือนที่เห็นในสมุด",0);
   for(;;){
+
     const c=await choose(["แตะด้ามมีด","ถามตาก่อน","ถอยออกมา"],N,"มีดวางสงบอยู่ตรงหน้า");
     if(c===2)return explore();
     if(c===0)break;
@@ -262,12 +274,15 @@ async function altar(){
   $("box").classList.add("cine");
   await say(N,"แสงวาบขึ้นตรงรอยสลัก สติของ"+NAME+"ค่อย ๆ เลือนหาย",0);
   await say(N,"เสียงของคุณตาค่อย ๆ ห่างออกไป...",0);
-  S.stage="end";save();ending();
+
+  S.stage="end";save();ending(true);
 }
-function ending(){
+let autoNext=0;
+function goNext(){clearTimeout(autoNext);save();location.href="scene2.html#from-s01"}
+function ending(auto=true){
   S.mode="end";S.stage="end";Snd.music(null,2);$("snd").hidden=true;$("tag").hidden=true;$("box").classList.remove("cine");$("box").hidden=$("hint").hidden=$("top").hidden=true;$("tag").style.opacity=0;
-  screen(`<p>ฉากที่ 1 — มรดกที่ถูกลืม • สิ้นสุดฉาก</p><button id="nexts">ไปต่อ — ฉาก 2</button><button id="re">เริ่มใหม่</button>`);
-  $("nexts").onclick=()=>{save();location.href="scene2.html#from-s01"};
+  screen(`<p>ฉากที่ 1 — มรดกที่ถูกลืม • สิ้นสุดฉาก</p><p>กำลังเดินทางไปฉาก 2...</p><button id="re">เริ่มใหม่</button>`);
+  if(auto){save();autoNext=setTimeout(()=>{const f=$("fade").style;f.transition="opacity .5s";f.opacity=1;$("screen").hidden=true;autoNext=setTimeout(goNext,500)},1300)}
   $("re").onclick=restart;
 }
 
@@ -275,6 +290,7 @@ function ending(){
 const nearG=()=>S.x<=.37,nearA=()=>S.x>=.49;
 function interact(){
   if(S.mode!=="explore")return;
+
   if(nearG())grandpa();else if(nearA()&&S.stage==="altar")altar();
 }
 function walkTo(x,then){S.target=Math.max(MIN,Math.min(MAX,x));S.then=then||null}
@@ -291,6 +307,7 @@ addEventListener("keydown",e=>{
   if(e.target.closest&&e.target.closest("#snd"))return;
   if(["ArrowLeft","KeyA","ArrowRight","KeyD"].includes(e.code)&&S.mode==="explore"){held[e.code]=1;S.target=null;S.then=null;e.preventDefault()}
   const opts=[...$("choices").children];
+
   if(S.mode==="talk"&&opts.length&&e.code.startsWith("Arrow")){
     const d=/Left|Up/.test(e.code)?-1:1;opts[(opts.indexOf(document.activeElement)+d+opts.length)%opts.length].focus();e.preventDefault();return;
   }

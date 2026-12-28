@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <div id="phone" role="dialog" aria-label="โทรศัพท์" hidden><div id="bar"><span>✕ ไม่มีสัญญาณ</span><span>78%</span></div>
 <div id="head"><b>แม่</b><button id="close" aria-label="ปิดโทรศัพท์">✕</button></div><div id="offline">ไม่มีสัญญาณ • อ่านข้อความเดิมได้</div>
 <div id="body" tabindex="0"></div><div id="status" role="status"></div><button id="try">ลองส่งข้อความ</button></div>
-<div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><p>เป้าหมายต่อไป: หาเสื้อผ้าให้กลมกลืนกับผู้คนก่อน</p><b>สิ้นสุดฉาก 2</b><button id="s3">ไปต่อ — ฉาก 3</button><button id="home">กลับหน้าเริ่มเกม</button></div>
+<div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><p>เป้าหมายต่อไป: หาเสื้อผ้าให้กลมกลืนกับผู้คนก่อน</p><b>สิ้นสุดฉาก 2</b><p>กำลังเดินทางไปฉาก 3...</p><button id="home">กลับหน้าเริ่มเกม</button></div>
 <script src="ambient-motion.js?v=1"></script>
 <script>
 "use strict";
@@ -48,7 +48,7 @@ const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,
 const read=(k,s="localStorage")=>{try{return window[s].getItem(k)}catch(e){return null}},json=k=>{try{return JSON.parse(read(k))}catch(e){return null}};
 const NAME=(read("thonburi_player_name")||read("thonburi_player_name","sessionStorage")||"").trim();
 if(!NAME)location.replace("./index.html");
- 
+
 /* ---------- save ---------- */
 const fresh=()=>({run:Date.now().toString(36)+Math.random().toString(36).slice(2,6),stage:"intro",choices:[],phoneChecked:false,clues:[],talked:false,clothesWarned:false,trust:0,curiosity:0});
 let P=json(KEY);
@@ -60,7 +60,7 @@ if(location.hash==="#from-s01"){
   history.replaceState(null,"",location.pathname);
 }
 P=Object.assign(fresh(),P||{});
- 
+
 /* ---------- เสียง: ไฟล์เดิมใน repo เท่านั้น ไม่พบไฟล์ก็เล่นต่อได้ ---------- */
 let vol={music:70,amb:60,sfx:80,mute:false};Object.assign(vol,json("thonburi_audio")||{});
 const sound_=(f,v,loop)=>{const a=new Audio(f);a.loop=loop;a.volume=Math.max(0,Math.min(1,v));return a};
@@ -77,19 +77,19 @@ for(const ev of["pointerdown","keydown"])addEventListener(ev,sound,true);
 addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.classList.contains("pad")&&!vol.mute){click.currentTime=0;click.play().catch(()=>{})}},true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){music.pause();amb.pause()}else sound()});
 muted();
- 
+
 /* ---------- โลกและภาพ ---------- */
 const S={x:.14,dir:1,mode:"busy",target:null,then:null,moving:false,dist:0,frame:-1},held={left:false,right:false};
 let advance=null,last=0,failed=[];
 const img=src=>{const i=new Image();i.onerror=()=>failed.push(src);i.src=src;return i};
 const bg=img("s02-river.webp"),poses=new Image(),man=img("s02-boatman.webp"),phonePose=img("s001-phone.png"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
- 
+
 poses.src="s02-boatman-poses.webp"; /* โหลดไม่ได้ก็ใช้ s02-boatman.webp เดิม */
 /* กรอบในแผ่นภาพ: x,y,กว้าง,สูง และกึ่งกลางลำตัว ax */
 const POSE={neutral:{x:126,y:76,w:213,h:643,ax:232},gesture:{x:501,y:76,w:294,h:647,ax:690},listen:{x:1020,y:76,w:214,h:643,ax:1125}};
 let pose="neutral",npcLines=0,chat=false;
 function setPose(p){pose=Object.prototype.hasOwnProperty.call(POSE,p)?p:"neutral"}
- 
+
 /* ---------- บทสนทนา ---------- */
 function show(who,text){S.speaker=who===NAME?"hero":who==="บรรยาย"||who==="เป้าหมาย"?"":"npc";S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;ui();
   setPose(!chat?"neutral":S.speaker==="npc"?(npcLines++%2?"neutral":"gesture"):S.speaker==="hero"&&text!=="จะพูดอย่างไรดี"?"listen":"neutral")}
@@ -144,12 +144,14 @@ async function catchUp(){
   await warn("ลุงเรือง");P.clothesWarned=true;save();
   await say("เป้าหมาย",GOAL);if(ended)ending();else explore();
 }
+let autoNext=0;
+function goNext(){clearTimeout(autoNext);save();location.href="scene3.html#from-s02"}
 function finish(){P.stage="done";save();ending()}
-function ending(){S.mode="end";$("box").hidden=true;$("phone").hidden=true;$("end").hidden=false;ui();$("home").focus()}
-function restart(){for(const k of["thonburi_s00","thonburi_s001","thonburi_s01",KEY,"thonburi_s003"])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
+function ending(){S.mode="end";$("box").hidden=true;$("phone").hidden=true;$("end").hidden=false;ui();$("home").focus();clearTimeout(autoNext);save();autoNext=setTimeout(()=>{$("end").hidden=true;$("fade").style.transition="opacity .5s";$("fade").style.opacity=1;autoNext=setTimeout(goNext,500)},1300)}
+function restart(){clearTimeout(autoNext);for(const k of["thonburi_s00","thonburi_s001","thonburi_s01",KEY,"thonburi_s003"])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
 $("again").onclick=$("home").onclick=restart;
-$("s3").onclick=()=>{save();location.href="scene3.html#from-s02"};
- 
+
+
 /* ---------- โทรศัพท์ (ออฟไลน์ ไม่ส่งข้อมูลออก) ---------- */
 function bubble(t,me){const d=document.createElement("div");d.className="msg"+(me?" me":"");d.textContent=t;$("body").append(d)}
 let back="explore";
@@ -164,7 +166,7 @@ function openPhone(){
 function closePhone(){if(S.mode!=="phone")return;$("phone").hidden=true;if(back==="needphone")afterPhone();else explore()}
 $("try").onclick=()=>$("status").textContent="ไม่สามารถส่งข้อความได้";
 $("close").onclick=closePhone;$("phonebtn").onclick=openPhone;
- 
+
 /* ---------- ควบคุม ---------- */
 function near(){
   if(Math.abs(S.x-NPCX)<.135)return{label:P.talked?"คุยกับลุงเรือง (E)":"คุยกับชายริมน้ำ (E)",go:talk};
@@ -194,7 +196,7 @@ addEventListener("keydown",e=>{
 });
 addEventListener("keyup",e=>{if(KEYS[e.code])held[KEYS[e.code]]=false});
 addEventListener("blur",()=>held.left=held.right=false);
- 
+
 /* ---------- วาด ---------- */
 function ui(){
   const ex=S.mode==="explore",need=S.mode==="needphone",n=ex?near():null;
@@ -256,16 +258,25 @@ function ruang(){
     if(!render(poses,POSE[pose])&&!render(poses,POSE.neutral))render(man,old);
   }finally{g.restore()}
 }
-function hero(){
-  const x=Math.round(S.x*W),holding=S.mode==="phone",talking=S.mode==="talk"&&S.speaker==="hero";shadow(x,S.moving?80:58);
-  if(S.moving&&walk.every(w=>w.naturalWidth)){const f=S.frame<0?0:S.frame,i=walk[f],s=TALL/Math.max(...walk.map(w=>w.naturalHeight));g.save();g.translate(x,FEET);if(S.dir>0)g.scale(-1,1);g.drawImage(i,-CXW[f]*s,-i.naturalHeight*s,i.naturalWidth*s,i.naturalHeight*s);g.restore();return}
-  let c,cx;
-  if(holding&&phonePose.naturalWidth){c=prep("phone",phonePose,768,216,536,1728,TALL);cx=c.width/2}
-  else if(idle.naturalWidth){c=prep("idle",idle,0,0,idle.naturalWidth,idle.naturalHeight,TALL);cx=47*TALL/idle.naturalHeight}
+function hero(){ /* วาดจากภาพต้นฉบับตรง ๆ ไม่ใช้แคชหรือแคนวาสร่วม */
+  const ok=i=>i&&i.complete&&i.naturalWidth>0&&i.naturalHeight>0;
+  const x=Math.round(S.x*W),talking=S.mode==="talk"&&S.speaker==="hero";
+  const br=still||S.moving?1:1+.004*Math.sin(T*6.283/(talking?2.4:3.6));
+  const walkOk=walk.filter(ok);
+  let im,sx=0,sy=0,sw,sh,cx,h=TALL*br,flip=S.dir<0;
+  if(S.moving&&walk.every(ok)){const f=S.frame<0?0:S.frame;im=walk[f];cx=CXW[f];sw=im.naturalWidth;sh=im.naturalHeight;h=TALL*sh/Math.max(...walk.map(w=>w.naturalHeight));flip=S.dir>0}
+  else if(S.mode==="phone"&&ok(phonePose)&&phonePose.naturalWidth>=1304&&phonePose.naturalHeight>=1944){im=phonePose;sx=768;sy=216;sw=536;sh=1728;cx=268;flip=false}
+  else if(ok(idle)){im=idle;sw=im.naturalWidth;sh=im.naturalHeight;cx=47}
+  else if(walkOk.length){im=walkOk[0];cx=CXW[walk.indexOf(im)];sw=im.naturalWidth;sh=im.naturalHeight;flip=S.dir>0}
   else return;
-  g.save();g.translate(x,0);if(!holding&&S.dir<0)g.scale(-1,1);
-  alive(c,-Math.round(cx),breath(3.6,0),still?0:talking?Math.sin(T*2.6)*2:Math.sin(T*.7)*.8,talking&&!still?Math.round(Math.max(0,Math.sin(T*3.3))*2):0);
-  g.restore();
+  const k=h/sh;
+  g.save();
+  try{
+    g.globalAlpha=1;g.globalCompositeOperation="source-over";
+    shadow(x,S.moving?80:58);
+    g.translate(x,FEET);if(flip)g.scale(-1,1);
+    g.drawImage(im,sx,sy,sw,sh,-cx*k,-h,sw*k,h);
+  }finally{g.restore()}
 }
 /* ---------- บรรยากาศ: วาดทับบางส่วน ภาพพื้นหลังไม่ขยับ ---------- */
 const K=W/1344,WATER=[[700,392,170,60],[625,436,137,34],[635,478,120,84]];
