@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <div id="phone" role="dialog" aria-label="โทรศัพท์" hidden><div id="bar"><span>✕ ไม่มีสัญญาณ</span><span>78%</span></div>
 <div id="head"><b>แม่</b><button id="close" aria-label="ปิดโทรศัพท์">✕</button></div><div id="offline">ไม่มีสัญญาณ • อ่านข้อความเดิมได้</div>
 <div id="body" tabindex="0"></div><div id="status" role="status"></div><button id="try">ลองส่งข้อความ</button></div>
-<div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><p>เป้าหมายต่อไป: หาเสื้อผ้าให้กลมกลืนกับผู้คนก่อน</p><b>สิ้นสุดฉาก 2</b><button id="home">กลับหน้าเริ่มเกม</button></div>
+<div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><p>เป้าหมายต่อไป: หาเสื้อผ้าให้กลมกลืนกับผู้คนก่อน</p><b>สิ้นสุดฉาก 2</b><button id="s3">ไปต่อ — ฉาก 3</button><button id="home">กลับหน้าเริ่มเกม</button></div>
 <script src="ambient-motion.js?v=1"></script>
 <script>
 "use strict";
@@ -48,7 +48,7 @@ const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,
 const read=(k,s="localStorage")=>{try{return window[s].getItem(k)}catch(e){return null}},json=k=>{try{return JSON.parse(read(k))}catch(e){return null}};
 const NAME=(read("thonburi_player_name")||read("thonburi_player_name","sessionStorage")||"").trim();
 if(!NAME)location.replace("./index.html");
-
+ 
 /* ---------- save ---------- */
 const fresh=()=>({run:Date.now().toString(36)+Math.random().toString(36).slice(2,6),stage:"intro",choices:[],phoneChecked:false,clues:[],talked:false,clothesWarned:false,trust:0,curiosity:0});
 let P=json(KEY);
@@ -60,7 +60,7 @@ if(location.hash==="#from-s01"){
   history.replaceState(null,"",location.pathname);
 }
 P=Object.assign(fresh(),P||{});
-
+ 
 /* ---------- เสียง: ไฟล์เดิมใน repo เท่านั้น ไม่พบไฟล์ก็เล่นต่อได้ ---------- */
 let vol={music:70,amb:60,sfx:80,mute:false};Object.assign(vol,json("thonburi_audio")||{});
 const sound_=(f,v,loop)=>{const a=new Audio(f);a.loop=loop;a.volume=Math.max(0,Math.min(1,v));return a};
@@ -77,19 +77,19 @@ for(const ev of["pointerdown","keydown"])addEventListener(ev,sound,true);
 addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.classList.contains("pad")&&!vol.mute){click.currentTime=0;click.play().catch(()=>{})}},true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){music.pause();amb.pause()}else sound()});
 muted();
-
+ 
 /* ---------- โลกและภาพ ---------- */
 const S={x:.14,dir:1,mode:"busy",target:null,then:null,moving:false,dist:0,frame:-1},held={left:false,right:false};
 let advance=null,last=0,failed=[];
 const img=src=>{const i=new Image();i.onerror=()=>failed.push(src);i.src=src;return i};
 const bg=img("s02-river.webp"),poses=new Image(),man=img("s02-boatman.webp"),phonePose=img("s001-phone.png"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
-
+ 
 poses.src="s02-boatman-poses.webp"; /* โหลดไม่ได้ก็ใช้ s02-boatman.webp เดิม */
 /* กรอบในแผ่นภาพ: x,y,กว้าง,สูง และกึ่งกลางลำตัว ax */
 const POSE={neutral:{x:126,y:76,w:213,h:643,ax:232},gesture:{x:501,y:76,w:294,h:647,ax:690},listen:{x:1020,y:76,w:214,h:643,ax:1125}};
 let pose="neutral",npcLines=0,chat=false;
 function setPose(p){pose=Object.prototype.hasOwnProperty.call(POSE,p)?p:"neutral"}
-
+ 
 /* ---------- บทสนทนา ---------- */
 function show(who,text){S.speaker=who===NAME?"hero":who==="บรรยาย"||who==="เป้าหมาย"?"":"npc";S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;ui();
   setPose(!chat?"neutral":S.speaker==="npc"?(npcLines++%2?"neutral":"gesture"):S.speaker==="hero"&&text!=="จะพูดอย่างไรดี"?"listen":"neutral")}
@@ -146,9 +146,10 @@ async function catchUp(){
 }
 function finish(){P.stage="done";save();ending()}
 function ending(){S.mode="end";$("box").hidden=true;$("phone").hidden=true;$("end").hidden=false;ui();$("home").focus()}
-function restart(){for(const k of["thonburi_s00","thonburi_s001","thonburi_s01",KEY])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
+function restart(){for(const k of["thonburi_s00","thonburi_s001","thonburi_s01",KEY,"thonburi_s003"])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
 $("again").onclick=$("home").onclick=restart;
-
+$("s3").onclick=()=>{save();location.href="scene3.html#from-s02"};
+ 
 /* ---------- โทรศัพท์ (ออฟไลน์ ไม่ส่งข้อมูลออก) ---------- */
 function bubble(t,me){const d=document.createElement("div");d.className="msg"+(me?" me":"");d.textContent=t;$("body").append(d)}
 let back="explore";
@@ -163,7 +164,7 @@ function openPhone(){
 function closePhone(){if(S.mode!=="phone")return;$("phone").hidden=true;if(back==="needphone")afterPhone();else explore()}
 $("try").onclick=()=>$("status").textContent="ไม่สามารถส่งข้อความได้";
 $("close").onclick=closePhone;$("phonebtn").onclick=openPhone;
-
+ 
 /* ---------- ควบคุม ---------- */
 function near(){
   if(Math.abs(S.x-NPCX)<.135)return{label:P.talked?"คุยกับลุงเรือง (E)":"คุยกับชายริมน้ำ (E)",go:talk};
@@ -193,7 +194,7 @@ addEventListener("keydown",e=>{
 });
 addEventListener("keyup",e=>{if(KEYS[e.code])held[KEYS[e.code]]=false});
 addEventListener("blur",()=>held.left=held.right=false);
-
+ 
 /* ---------- วาด ---------- */
 function ui(){
   const ex=S.mode==="explore",need=S.mode==="needphone",n=ex?near():null;
