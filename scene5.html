@@ -1,0 +1,260 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THONBURI — ฉาก 5 ร่วมทางสู่ตะวันออก</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden;color:#f6eedd;font-family:"Noto Serif Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage,#ui{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#ui{pointer-events:none;font-size:clamp(12px,1.7vw,22px);line-height:1.5}
+button{font:inherit;color:inherit;background:#1a120ce6;border:1px solid #c9a45a99;border-radius:6px;padding:.3em .9em;cursor:pointer;pointer-events:auto;touch-action:manipulation;min-width:40px}
+button:focus-visible{outline:2px solid #a9c4a0}
+#hint{position:absolute;left:1%;top:1.5%;background:#080604c0;padding:.1em .8em;font-size:.85em;max-width:60%}
+#top{position:absolute;right:1%;top:1.5%;display:flex;gap:.4em;font-size:.8em;z-index:3}
+.pad{position:absolute;bottom:2%;font-size:1.3em;min-height:44px;touch-action:none}
+#left{left:1%}#right{left:calc(1% + 3.6em)}#act{right:1%}#phonebtn{right:1%;bottom:calc(2% + 3.6em)}
+#box{position:absolute;left:14%;right:14%;top:8%;max-height:46%;overflow:auto;background:#080604e6;border-top:1px solid #c9a45a;padding:.7em 1.3em;pointer-events:auto}
+#who{color:#f0c96a;font-weight:700}#next{float:right}
+#choices{display:flex;flex-direction:column;gap:.4em;margin-top:.4em}#choices button{text-align:left}
+#fade{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .45s}
+#end{position:fixed;inset:0;background:#050403ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center;padding:1em;pointer-events:auto;font-size:clamp(15px,2.4vw,26px)}
+#phone{position:fixed;right:5vw;top:2dvh;height:96dvh;width:min(400px,48vw);display:flex;flex-direction:column;background:#171310;border:8px solid #050403;border-radius:30px;box-shadow:0 0 0 2px #5a4a36,0 20px 60px #000c;overflow:hidden;font-size:15px;z-index:5}
+#bar{display:flex;justify-content:space-between;padding:4px 16px;font-size:12px;color:#c9bda8}
+#head{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid #3a3026}#head b{flex:1}#head button{border:0;background:none;min-height:40px}
+#offline{background:#4a2a20;color:#ffd2c2;text-align:center;font-size:13px;padding:3px}
+#body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.msg{flex:none;max-width:85%;align-self:flex-start;background:#2b241d;padding:7px 11px;border-radius:14px 14px 14px 3px;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:#3f5539;border-radius:14px 14px 3px 14px}
+#status{color:#ffb4a0;text-align:center;min-height:1.6em;font-size:13px}#try{margin:0 10px 10px;min-height:44px;background:#2a3526}
+[hidden]{display:none!important}
+@media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{left:3%;right:3%;top:auto;bottom:80px;max-height:calc(50vh - 28vw - 90px)}#hint{top:50px}#phone{inset:0;width:100%;height:100dvh;border:0;border-radius:0}}
+#jbtn{right:1%;bottom:calc(2% + 3.6em)}
+#journal,#end{position:fixed;inset:0;background:#0b0806f2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.8em;text-align:center;padding:1em;overflow:auto;pointer-events:auto;font-size:clamp(15px,2.2vw,24px);z-index:6}
+#jlist,#sum{max-width:32em;text-align:left}
+[hidden]{display:none!important}
+#end a,#jlist a{color:#cfe3c7}#journal{justify-content:safe center}
+</style></head><body>
+<div id="stage"><canvas id="cv" width="1600" height="900" aria-label="เพิงริมท่าน้ำยามเย็น"></canvas></div>
+<div id="ui">
+<div id="hint" hidden></div><div id="top"><button id="audio" hidden>▶ เปิดเสียง</button><button id="mute"></button></div>
+<button class="pad" id="left" aria-label="เดินซ้าย" hidden>◀</button><button class="pad" id="right" aria-label="เดินขวา" hidden>▶</button>
+<button class="pad" id="act" hidden></button>
+ 
+</div>
+<div id="fade"></div>
+ 
+<div id="end" hidden><b>สิ้นสุดฉาก 5 — รอฉาก 6</b></div>
+<script src="dialogue.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,FEET=.93*H,TALL=.39*H,KEY="thonburi_s005";
+const read=(k,s="localStorage")=>{try{return window[s].getItem(k)}catch(e){return null}},json=k=>{try{return JSON.parse(read(k))}catch(e){return null}};
+const NAME=(read("thonburi_player_name")||read("thonburi_player_name","sessionStorage")||"").trim();
+if(!NAME)location.replace("./index.html");
+ 
+/* save: อ่านฉาก 4 อย่างเดียว คะแนนคำนวณใหม่ทุกครั้งจึงไม่บวกซ้ำ
+   step 0 คุยเปิด, 1 เดินไปเพิง, 2 ตราในห่อผ้า, 3 คำเชิญ, 4 ไปท่าน้ำ, 5 จบ */
+const S4=json("thonburi_s004")||{},RUN=S4.run||(json("thonburi_s003")||{}).run||(json("thonburi_s002")||{}).run||null;
+const fresh=()=>({run:RUN,step:0,x:.08,inquiry:null,role:null});
+let P=json(KEY);if(!P||(RUN&&P.run!==RUN))P=fresh();P=Object.assign(fresh(),P);
+const prior=(S4.helpedRefugees||(S4.taskDone&&S4.aidChoice===0))?"supply":(S4.trackedMissing||(S4.taskDone&&S4.aidChoice===1))?"missing":(S4.rushed||(S4.taskDone&&S4.aidChoice===2))?"rush":null;
+function derive(){const n=k=>+S4[k]||0,q=P.inquiry,r=P.role;
+  P.trust=n("trust")+(r==="volunteer"?1:0);P.compassion=n("compassion")+(q===1?1:0)+(r==="supply"?1:0);P.curiosity=n("curiosity")+(q===0?1:0)+(r==="search"?1:0);
+  P.familyClue=n("familyClue")+(q===2?1:0);P.friendship=n("friendship")+(P.step>=5?1:0);P.priorAid=prior}
+const save=()=>{derive();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};save();
+if(location.hash.startsWith("#from-s04"))history.replaceState(null,"",location.pathname);
+ 
+/* เสียงเดิม */
+let vol={music:70,amb:60,sfx:80,mute:false};Object.assign(vol,json("thonburi_audio")||{});
+const snd=(f,v,loop)=>{const a=new Audio(f);a.loop=loop;a.volume=Math.max(0,Math.min(1,v));return a};
+const loops=[snd("music-mystery.mp3",.3*vol.music/100,true),snd("s05-dusk.mp3",.65*vol.amb/100,true)];
+const click=snd("sfx-click.mp3",.5*vol.sfx/100,false);
+const AC=window.AudioContext||window.webkitAudioContext,ac=AC?new AC():null;let stepBuf=null,stepN=0,gain=null;
+if(ac){gain=ac.createGain();gain.gain.value=.18*vol.sfx/100;const soft=ac.createBiquadFilter();soft.type="lowpass";soft.frequency.value=900;gain.connect(soft);soft.connect(ac.destination);
+  fetch("s00-footsteps.wav").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).then(b=>{if(b.duration>=3.19)stepBuf=b}).catch(()=>{})}
+function sound(){ac&&ac.resume().catch(()=>{});for(const a of loops)if(a.paused&&!a.error)a.play().then(()=>$("audio").hidden=true).catch(e=>{if(e.name==="NotAllowedError")$("audio").hidden=false})}
+function muted(){for(const a of[...loops,click])a.muted=vol.mute;$("mute").textContent=vol.mute?"🔇 เปิดเสียง":"🔊 ปิดเสียง"}
+function step(){if(!stepBuf||vol.mute||ac.state!=="running")return;const s=ac.createBufferSource();s.buffer=stepBuf;s.playbackRate.value=.85;s.connect(gain);s.start(0,(stepN++%8)*.4,.3)}
+$("mute").onclick=()=>{vol.mute=!vol.mute;muted();try{localStorage.setItem("thonburi_audio",JSON.stringify(vol))}catch(e){}};
+$("audio").onclick=sound;for(const ev of["pointerdown","keydown"])addEventListener(ev,sound,true);
+addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.classList.contains("pad")&&!vol.mute){click.currentTime=0;click.play().catch(()=>{})}},true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){for(const a of loops)a.pause();ac&&ac.suspend()}else sound()});muted();
+ 
+/* ภาพ */
+const failed=[],ready=i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0;
+const img=(src,opt)=>{const i=new Image();if(!opt)i.onerror=()=>failed.push(src);i.src=src;return i};
+const bg=img("s05-bg.webp"),cloth=img("s03-hero.webp"),klaSheet=img("s03-npcs.webp");
+const HERO=[[74,80,191,634,105],[381,81,248,628,128],[739,81,199,633,110],[1050,81,247,629,129]],KLA=[181,402,108,337,50];
+/* ครอป alpha ของแผ่นภาพ; อ่านพิกเซลไม่ได้ก็ใช้ทั้งช่อง */
+function cells(im,cols,rows){
+  const cw=Math.floor(im.naturalWidth/cols),ch=Math.floor(im.naturalHeight/rows);
+  return Array.from({length:rows},(_,row)=>Array.from({length:cols},(_,col)=>{
+    let l=0,t=0,w=cw,h=ch,a=cw/2;
+    try{const c=document.createElement("canvas");c.width=cw;c.height=ch;const x=c.getContext("2d");x.drawImage(im,col*cw,row*ch,cw,ch,0,0,cw,ch);const d=x.getImageData(0,0,cw,ch).data;
+      let L=cw,R=-1,Tp=ch,B=-1;for(let j=0;j<ch;j++)for(let i=0;i<cw;i++)if(d[(j*cw+i)*4+3]>128){L=Math.min(L,i);R=Math.max(R,i);Tp=Math.min(Tp,j);B=Math.max(B,j)}
+      if(R>=0){let s=0,n=0;for(let j=Tp;j<Tp+(B-Tp)*.16;j++)for(let i=L;i<=R;i++)if(d[(j*cw+i)*4+3]>128){s+=i;n++}l=L;t=Tp;w=R-L+1;h=B-Tp+1;a=n?s/n-L:w/2}}catch(e){}
+    return[col*cw+l,row*ch+t,w,h,a];
+  }));
+}
+const atlas=(src,cols,rows,done)=>{const i=new Image();i.onload=()=>done(cells(i,cols,rows));i.src=src;return i};
+let klaCells=null,vilCells=null,inCells=null;
+const walkImg=atlas("s04-kla-walk.webp",4,1,c=>klaCells=c[0]),vil=atlas("s03-villagers.webp",4,2,c=>vilCells=c),inImg=img("s05-npc.webp");
+const IN_CROP=[[69,86,195,629,108],[402,86,276,629,104],[741,85,301,630,118],[1081,86,205,629,97]];
+inImg.onload=()=>inCells=IN_CROP;if(ready(inImg))inCells=IN_CROP;
+ 
+/* บทสนทนา */
+const IN="ลุงอินทร์",K="กล้า",N="บรรยาย",INX=.63,KSTOP=.52,DOCK=.91;
+const START={0:.08,1:P.x,2:.4,3:.4,4:P.x,5:DOCK};
+const S={x:Math.max(.05,Math.min(.95,+START[P.step]||.08)),dir:1,mode:"busy",target:null,then:null,moving:false,dist:0,frame:-1,speaker:""},held={left:false,right:false};
+const kla={x:P.step===0?S.x+.11:P.step<4?KSTOP:P.step===4?Math.max(KSTOP,S.x+.06):.85,dir:P.step===0?-1:1,moving:false,dist:0};
+let last=0,T=0,savedAt=0,pose=0;
+const stop=()=>{S.moving=false;S.target=S.then=null;held.left=held.right=false;kla.moving=false};
+const D=ThonburiDialogue({ac,vol:()=>vol,toScreen:(x,y)=>{const r=cv.getBoundingClientRect();return[r.left+x/W*r.width,r.top+y/H*r.height]}});
+const xOf=who=>who===NAME?S.x:who===K?kla.x:who===IN?INX:null;
+const anchorOf=who=>xOf(who)===null?null:()=>[xOf(who)*W,FEET-TALL-8];
+function talkState(who){stop();S.mode="talk";S.speaker=who;
+  if(P.step>0&&P.step<4){S.dir=1;kla.dir=who===NAME?-1:1}else{S.dir=kla.x>S.x?1:-1;kla.dir=-S.dir}ui()}
+function say(who,text,p){if(who===IN)pose=p??1;else if(pose!==3)pose=0;talkState(who);return D.say(who,text,anchorOf(who))}
+async function choose(list){talkState(NAME);const i=await D.choose(NAME,list,anchorOf(NAME));await say(NAME,list[i]);return i}
+function explore(){D.hide();S.mode="explore";pose=0;P.x=S.x;save();ui()}
+const go=n=>{P.step=n;P.x=S.x;save()};
+ 
+async function opening(){
+  await say(K,"จากนี้ต้องพึ่งกันแล้วนะ เอ็งยังคิดถึงบ้านอยู่หรือ?");
+  await say(NAME,"ผมอยากกลับไปหาแม่กับตา แต่มีดนั่นเป็นเบาะแสเดียวที่มี");
+  if(prior==="supply"){await say(K,"เมื่อครู่เอ็งช่วยแจกข้าว พี่แสงฝากน้ำมาให้ด้วย");await say(K,"คนเรือแถวท่าก็ได้ยินเรื่องน้ำใจของเอ็งแล้ว บางทีเขาจะยอมเล่าข่าวให้ฟัง")}
+  else if(prior==="missing")await say(K,"ชื่อที่เอ็งช่วยถามไว้ ข้ายังจำได้ เจอใครก็ฝากถามหานายมั่นกับแก้วด้วยนะ");
+  else if(prior==="rush")await say(K,"ข้ายังห่วงคนที่วัดอยู่... แต่ข้าเข้าใจว่าเอ็งก็มีคนรออยู่ที่บ้าน");
+  await say(K,"ไปกันเถิด ลุงอินทร์คนเรือพักอยู่ที่เพิงใกล้ท่าน้ำ");
+  go(1);explore();
+}
+async function meet(){
+  await say(K,"ลุงอินทร์ พวกข้าอยากถามข่าวทางตะวันออก พอจะเล่าให้ฟังได้หรือไม่");
+  await say(IN,"ข้าได้ยินว่าหลังเสียกรุงเมื่อ พ.ศ. 2310 พระยาตากกำลังรวบรวมผู้คนอยู่ทางหัวเมืองตะวันออก");
+  await say(IN,"บางคนไปหาที่พึ่ง บางคนอยากช่วยฟื้นบ้านเมือง แต่ข้าฟังต่อมา จะอยู่แห่งใดแน่ ข้าบอกไม่ได้");
+  const q=await choose(["ลุงได้ข่าวพระยาตากอย่างไรบ้างครับ","ถ้าจะตามหาครอบครัว ต้องทำอย่างไรครับ","ลุงเคยเห็นตราของช่างตีเหล็กไหมครับ"]);
+  const A=[["คนเรือที่ผ่านมาพูดต่อ ๆ กันว่ายังมีผู้คนตามไปสมทบ ข้าไม่ได้เห็นกับตา","จะเชื่อข่าวใด ก็ถามมากกว่าหนึ่งปากเสียก่อน"],
+    ["บอกชื่อ บอกบ้านเดิมไว้ตามท่าน้ำและวัด คนเดินทางจะช่วยพูดต่อกันไป","ข้าเองก็รับฝากชื่อไว้หลายคน บางคนยังไม่มีข่าว"],
+    ["ตราช่างรึ ข้าเคยเห็นอยู่ตราหนึ่ง เอ็งลองดูของนี่ก่อน","คนฝากสั่งไว้ให้เก็บดี ๆ ข้าจึงไม่เคยเปิดให้ใครดู"]][q];
+  for(const t of A)await say(IN,t);
+  P.inquiry=q;go(2);await bundle();
+}
+async function bundle(){
+  pose=3;
+  await say(N,"ลุงอินทร์ยกห่อผ้าขึ้น บนผ้ามีตราดอกบัวเหนือคลื่นในวงกลม เหมือนตราบนมีด");
+  await say(IN,"ช่างคนหนึ่งฝากห่อนี้ไว้ก่อนออกไปทางตะวันออก ชื่อเสียงเรียงนามข้าจำได้ไม่แน่",3);
+  await say(NAME,"(ตราเดียวกัน... ถ้าตามช่างคนนั้นเจอ เราอาจรู้ทางกลับไปหาแม่กับตา)");
+  await say(K,"ลุงของข้าก็เป็นช่างเหล็ก ข้าจะไปตามหาเขาด้วย จะใช่คนเดียวกันหรือไม่ ไปถึงจึงรู้");
+  go(3);await invite();
+}
+async function invite(){
+  await say(IN,"ท่าน้ำทางโน้นมีคนกลุ่มหนึ่งจะเดินทางไปทางตะวันออก หากสมัครใจก็ร่วมทางกันได้",2);
+  const i=await choose(["ไปด้วย ผมอยากช่วยคนและพบพระยาตาก","ผมไปตามหามีดก่อน หากมีคนต้องการความช่วยเหลือผมจะช่วย","ผมยังไม่พร้อมเป็นทหาร ขอไปในฐานะคนช่วยเสบียง"]);
+  P.role=["volunteer","search","supply"][i];
+  await say(IN,["ใจดี แต่ยังไม่ต้องจับดาบ ร่วมทางช่วยกันดูแลคนก่อน","มีของต้องตามก็ตามไป ร่วมทางกันย่อมปลอดภัยกว่าไปลำพัง","คนหาบข้าวตักน้ำก็สำคัญนัก ไม่มีใครบังคับให้เอ็งเป็นทหาร"][i]);
+  await say(K,["เช่นนั้นข้าจะอยู่ข้างเอ็ง","ข้าจะช่วยเอ็งหา และช่วยคนระหว่างทางไปด้วยกัน","ดี ข้าจะช่วยหาบอีกแรง"][i]);
+  go(4);explore();
+}
+async function finale(){
+  S.mode="busy";
+  await say(K,"เมื่อถึงตะวันออก เราจะรู้ว่าตรานี้พาเราไปที่ใด");
+  D.hide();go(5);ui();$("fade").style.opacity=1;setTimeout(ending,900);
+}
+function ending(){stop();D.hide();S.mode="end";$("end").hidden=false;ui()}
+ 
+/* ควบคุม */
+const near=()=>P.step===1&&Math.abs(S.x-.54)<.17?{label:"เข้าไปที่เพิง (E)",go:()=>{if(S.x>.42)walkTo(.41,meet);else meet()}}:null;
+const interact=()=>{if(S.mode==="explore"){const q=near();q&&q.go()}};
+function walkTo(x,then){if(S.mode!=="explore")return;S.target=Math.max(.05,Math.min(.95,x));S.then=then||null}
+cv.addEventListener("pointerdown",e=>{
+  if(D.active)return D.advance();if(S.mode!=="explore")return;
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(P.step===1&&x>.45&&x<.7&&y>.45)walkTo(.41,meet);else if(y>.55)walkTo(x);
+});
+$("act").onclick=interact;
+for(const k of["left","right"]){const b=$(k);b.addEventListener("pointerdown",e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}if(S.mode==="explore"){held[k]=true;S.target=S.then=null}});for(const ev of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>held[k]=false);b.addEventListener("contextmenu",e=>e.preventDefault())}
+const KEYS={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"};
+addEventListener("keydown",e=>{
+  if(S.mode==="explore"&&KEYS[e.code]){held[KEYS[e.code]]=true;S.target=S.then=null;e.preventDefault()}
+  if(!e.repeat&&e.code==="KeyE")interact();
+});
+addEventListener("keyup",e=>{if(KEYS[e.code])held[KEYS[e.code]]=false});addEventListener("blur",()=>held.left=held.right=false);
+ 
+/* วาด */
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function ui(){
+  const ex=S.mode==="explore",q=ex&&near();
+  $("left").hidden=$("right").hidden=!ex;$("act").hidden=!q;if(q)$("act").textContent=q.label;
+  $("hint").hidden=!ex;$("top").hidden=S.mode==="end";D.place();
+  const t=P.step===1?"ตามกล้าไปที่เพิงริมน้ำ":P.step===4?"เดินไปท่าน้ำทางขวา →":"";if($("hint").textContent!==t)$("hint").textContent=t;
+}
+function shadow(x,y,rx){g.fillStyle="#1e0c0450";g.beginPath();g.ellipse(x,y-3,rx,11,0,0,7);g.fill()}
+function cut(im,r,x,y,h,flip){const k=h/r[3];g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,r[0],r[1],r[2],r[3],-r[4]*k,-h,r[2]*k,h);g.restore()}
+const breath=(p,f)=>still?1:1+.004*Math.sin(T*6.283/p+f);
+function inn(){
+  const x=INX*W;
+  if(inCells){const f=pose===1&&!still&&Math.floor(T*2)%4===0?0:pose,c=inCells[f],h=TALL*1.03*c[3]/inCells[0][3]*breath(4.4,1);shadow(x,FEET,58);cut(inImg,c,x,FEET,h,pose!==2)}
+  else if(vilCells){const c=vilCells[0][0];shadow(x,FEET,58);cut(vil,c,x,FEET,TALL*1.02*breath(4.4,1),true)} /* สำรองจนกว่าจะมี s05-npc */
+}
+/* คนเดินผ่านด้านหลัง (ถ้าใช้ชายชาวบ้านแทนลุงอินทร์ จะไม่ให้เดินซ้ำ) */
+const folk=[{row:0,x:.14,a:.06,b:.3,d:1,v:.03},{row:1,x:.36,a:.24,b:.44,d:-1,v:.028}].map(o=>({...o,wait:0,dist:0}));
+function villagers(dt){
+  if(!vilCells)return;
+  for(const f of folk){if(f.row===0&&!inCells)continue;let moving=false;
+    if(f.wait>0)f.wait-=dt;else if(S.mode==="explore"&&!still){f.x+=f.d*f.v*dt;f.dist+=f.v*dt*W;moving=true;if(f.x>f.b||f.x<f.a){f.x=Math.max(f.a,Math.min(f.b,f.x));f.d*=-1;f.wait=1.5}}
+    const set=vilCells[f.row],c=set[moving?[1,2,3,2][Math.floor(f.dist/34)%4]:0];
+    shadow(f.x*W,.85*H,38);cut(vil,c,f.x*W,.85*H,TALL*.76*c[3]/set[0][3],f.d<0)}
+}
+function moveKla(dt){
+  kla.moving=false;if(S.mode!=="explore")return;
+  const goal=P.step===1?KSTOP:.85;if(kla.x>=goal-.004||kla.x-S.x>.24)return; /* รอผู้เล่น */
+  const m=Math.min(.19*dt,goal-kla.x);kla.x+=m;kla.dir=1;kla.moving=true;kla.dist+=m*W;
+}
+function drawKla(){
+  const x=kla.x*W,y=.918*H,h=TALL*1.01;shadow(x,y,54);
+  if(!kla.moving&&S.mode==="explore")kla.dir=S.x<kla.x?-1:1;
+  if(kla.moving&&klaCells){const c=klaCells[Math.floor(kla.dist/58)%4];cut(walkImg,c,x,y,h*c[3]/klaCells[0][3],kla.dir<0)}
+  else if(ready(klaSheet))cut(klaSheet,KLA,x,y,h*breath(4.1,2),kla.dir<0);
+}
+function hero(){
+  const x=S.x*W,h=TALL*(S.moving?1:breath(3.6,0));shadow(x,FEET,S.moving?78:56);
+  if(ready(cloth))cut(cloth,HERO[S.moving?Math.max(0,S.frame):0],x,FEET,h,S.dir<0);
+}
+/* บรรยากาศ: น้ำเฉพาะพื้นแม่น้ำเหนือท่าและเรือ, ใบไม้เฉพาะพุ่ม (วาดก่อนตัวละคร) */
+const K_=W/1344,WATER=[[1090,434,220,30],[1170,470,135,12]],TREES=[[110,62,92,52],[482,58,140,55],[866,128,70,40],[1262,296,48,52]];
+function ambient(){
+  g.save();g.beginPath();for(const[x,y,w,h]of WATER)g.rect(x*K_,y*K_,w*K_,h*K_);g.clip();g.lineWidth=2;
+  for(let i=0;i<44;i++){const[x,y,w,h]=WATER[i%5===0?1:0],a=Math.max(0,Math.sin(T*1.6+i*2.3))*.45,px=(x+(i*53+(still?0:T*4))%w)*K_,py=(y+(i*17)%h)*K_;
+    g.strokeStyle=`rgba(255,226,170,${a})`;g.beginPath();g.moveTo(px,py);g.lineTo(px+7+i%3*5,py);g.stroke()}
+  g.restore();
+  if(still)return;
+  TREES.forEach(([tx,ty,rx,ry],n)=>{const x=tx*K_,y=ty*K_,a=rx*K_,b=ry*K_;g.save();g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.clip();
+    for(let p=Math.max(0,y-b);p<y+b;p+=5){const u=(p-y)/b,dx=Math.sin(T*1.5+n+p*.045)*4.5*Math.max(0,1-u*u);g.drawImage(bg,(x-a-8)/K_,p/K_,(a*2+16)/K_,5/K_,x-a-8+dx,p,a*2+16,5)}g.restore()});
+  g.fillStyle="rgba(150,130,52,.75)";
+  for(let i=0;i<6;i++){const p=(T*.07+i/6)%1;g.save();g.translate([150,560,1010][i%3]+Math.sin(T*1.4+i)*22,150+p*470);g.rotate(T*1.5+i);g.globalAlpha=Math.sin(p*3.14);g.beginPath();g.ellipse(0,0,6,2.5,0,0,7);g.fill();g.restore()}
+}
+function tick(t){
+  requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(document.hidden)return;T+=dt;
+  let v=0;
+  if(S.mode==="explore"){v=(held.right?1:0)-(held.left?1:0);
+    if(!v&&S.target!==null){const d=S.target-S.x;if(Math.abs(d)<.005){S.target=null;const f=S.then;S.then=null;f&&f()}else v=Math.sign(d)}}
+  S.moving=false;
+  if(S.mode==="explore"&&v){const old=S.x;S.x=Math.max(.05,Math.min(.95,S.x+v*.16*dt));S.dir=v;S.moving=S.x!==old;S.dist+=Math.abs(S.x-old)*W;
+    const f=Math.floor(S.dist/62)%4;if(S.moving&&f!==S.frame){S.frame=f;if(f===1||f===3)step()}}
+  if(!S.moving){S.dist=0;S.frame=-1}
+  if(S.mode==="explore"&&P.step===4&&S.x>=DOCK-.02){stop();finale()}
+  moveKla(dt);if(S.mode==="explore"&&t-savedAt>1000&&P.x!==S.x){savedAt=t;P.x=S.x;save()}
+  g.clearRect(0,0,W,H);if(ready(bg)){g.drawImage(bg,0,0,W,H);ambient()}
+  villagers(dt);inn();drawKla();hero();ui();
+  if(failed.length){$("hint").hidden=false;$("hint").textContent="โหลดภาพไม่สำเร็จ: "+failed.join(", ")}
+}
+function start(){
+  if(P.step>=5)return ending();
+  if(P.step===0)return opening();
+  if(P.step===2)return bundle();
+  if(P.step===3)return invite();
+  explore();
+}
+if(NAME){requestAnimationFrame(tick);sound();setTimeout(()=>$("fade").style.opacity=0,100);start()}
+</script></body></html>
+ 

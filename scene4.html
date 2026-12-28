@@ -43,7 +43,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 </div>
 <div id="fade"></div>
  
-<div id="end" hidden><b>สิ้นสุดฉาก 4</b><p>ฉาก 5 รอการอนุมัติ</p></div>
+<div id="end" hidden><b>สิ้นสุดฉาก 4</b><p>กำลังออกเดินทางสู่ตะวันออก…</p></div>
 <script src="dialogue.js"></script>
 <script>
 "use strict";
@@ -161,7 +161,7 @@ async function closing(){
   await say(NAME,P.aidChoice===2?"(คนที่เราเดินผ่านวันนี้มีตัวตนจริง... แม้แต่การไม่ช่วย ก็อาจเปลี่ยนบางสิ่งได้)":"(คนที่เราช่วยวันนี้มีตัวตนจริง... สิ่งที่ทำลงไป อาจมีผลต่อประวัติศาสตร์ก็ได้)");
   P.stage="end";save();ending();
 }
-function ending(){stop();D.hide();S.mode="end";$("end").hidden=false;ui()}
+function ending(){stop();D.hide();S.mode="end";$("end").hidden=false;ui();setTimeout(()=>{$("end").hidden=true;$("fade").style.opacity=1;setTimeout(()=>location.replace("scene5.html#from-s04"),450)},1500)}
  
 /* ควบคุม */
 const lead=()=>P.newsChoice===null?.4:P.aidChoice===null?.71:null;
