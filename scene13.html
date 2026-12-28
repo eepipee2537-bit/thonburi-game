@@ -1,0 +1,162 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THONBURI — ฉาก 13 ราชธานีแห่งใหม่</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden;color:#f6eedd;font-family:"Noto Serif Thai","Sarabun","Leelawadee UI",Thonburi,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage,#ui{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#ui{pointer-events:none;font-size:clamp(12px,1.7vw,22px);line-height:1.5}
+button{font:inherit;color:inherit;background:#1a120ce6;border:1px solid #c9a45a99;border-radius:6px;padding:.3em .9em;cursor:pointer;pointer-events:auto;touch-action:manipulation;min-width:40px}
+button:focus-visible{outline:2px solid #a9c4a0}
+#hint{position:absolute;left:1%;top:1.5%;background:#080604c0;padding:.1em .8em;font-size:.85em;max-width:60%}
+#top{position:absolute;right:1%;top:1.5%;display:flex;gap:.4em;font-size:.8em;z-index:3}
+.pad{position:absolute;bottom:2%;font-size:1.3em;min-height:44px;touch-action:none}
+#left{left:1%}#right{left:calc(1% + 3.6em)}#act{right:1%}#phonebtn{right:1%;bottom:calc(2% + 3.6em)}
+#box{position:absolute;left:14%;right:14%;top:8%;max-height:46%;overflow:auto;background:#080604e6;border-top:1px solid #c9a45a;padding:.7em 1.3em;pointer-events:auto}
+#who{color:#f0c96a;font-weight:700}#next{float:right}
+#choices{display:flex;flex-direction:column;gap:.4em;margin-top:.4em}#choices button{text-align:left}
+#fade{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .45s}
+#end{position:fixed;inset:0;background:#050403ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center;padding:1em;pointer-events:auto;font-size:clamp(15px,2.4vw,26px)}
+#phone{position:fixed;right:5vw;top:2dvh;height:96dvh;width:min(400px,48vw);display:flex;flex-direction:column;background:#171310;border:8px solid #050403;border-radius:30px;box-shadow:0 0 0 2px #5a4a36,0 20px 60px #000c;overflow:hidden;font-size:15px;z-index:5}
+#bar{display:flex;justify-content:space-between;padding:4px 16px;font-size:12px;color:#c9bda8}
+#head{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid #3a3026}#head b{flex:1}#head button{border:0;background:none;min-height:40px}
+#offline{background:#4a2a20;color:#ffd2c2;text-align:center;font-size:13px;padding:3px}
+#body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.msg{flex:none;max-width:85%;align-self:flex-start;background:#2b241d;padding:7px 11px;border-radius:14px 14px 14px 3px;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:#3f5539;border-radius:14px 14px 3px 14px}
+#status{color:#ffb4a0;text-align:center;min-height:1.6em;font-size:13px}#try{margin:0 10px 10px;min-height:44px;background:#2a3526}
+[hidden]{display:none!important}
+@media(orientation:portrait){#ui{inset:0;transform:none;width:auto;aspect-ratio:auto;font-size:16px}#box{left:3%;right:3%;top:auto;bottom:80px;max-height:calc(50vh - 28vw - 90px)}#hint{top:50px}#phone{inset:0;width:100%;height:100dvh;border:0;border-radius:0}}
+#jbtn{right:1%;bottom:calc(2% + 3.6em)}
+#journal,#end{position:fixed;inset:0;background:#0b0806f2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.8em;text-align:center;padding:1em;overflow:auto;pointer-events:auto;font-size:clamp(15px,2.2vw,24px);z-index:6}
+#jlist,#sum{max-width:32em;text-align:left}
+[hidden]{display:none!important}
+#end a,#jlist a{color:#cfe3c7}#journal{justify-content:safe center}
+#game{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:96dvh;overflow:auto;background:#0d0906ee;border:1px solid #c9a45a;border-radius:14px;padding:10px 14px;text-align:center;pointer-events:auto;z-index:5;font-size:16px;touch-action:manipulation}
+#ring{position:relative;height:150px;overflow:hidden}#ring div{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;border:4px solid #f0c96a}#ring #rshrink{border:3px solid #cfe3c7}
+#seq{font-size:34px;padding:14px}#gpad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#gpad button,#ghit{min-height:48px}#ghit{width:100%}#gmsg{min-height:1.6em}
+[hidden]{display:none!important}
+#game{background:linear-gradient(160deg,#211a13f7,#0c1010f5);box-shadow:0 14px 50px #0009;border-color:#b69d71;padding:16px 18px;backdrop-filter:blur(4px)}
+#gtitle{font-size:1.25em;color:#ffe0a2}.gmeta{display:flex;justify-content:space-between;margin:8px 0;font-size:14px;color:#d8ccba}#gprogress{width:100%;height:8px;accent-color:#bd9a57;display:block;margin-bottom:9px}
+#ring{height:180px;margin-top:4px}#ring #gicon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#f9df9d;font-size:31px;line-height:1;pointer-events:none}#ring #rshrink{border-color:#e1ece2;box-shadow:0 0 12px #9fd8c588}#game[data-kind="supply"] #ring #gicon{color:#d9a66d}#game[data-kind="readiness"] #ring #gicon{color:#ffbb72;text-shadow:0 0 14px #ff7c33}#game[data-feedback="good"]{border-color:#91d4aa}#game[data-feedback="good"] #gmsg{color:#a9ebbb}#game[data-feedback="miss"] #gmsg{color:#efc09f}#gpad button:disabled{opacity:.45}#seq{letter-spacing:6px;color:#f5dcaf}#ghit{background:#48351e;color:#ffe6b6;font-weight:bold}
+@media(max-height:480px){#game{padding:8px 12px;font-size:14px}#ring{height:140px}#seq{padding:8px}}
+#game[data-kind="forge"] #gicon{color:#ffc274;text-shadow:0 0 16px #ff8938}#game[data-kind="cargo"] #gicon{color:#d9a66d}#gmsg{min-height:2em}#cinema{position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(#0009 0%,transparent 22%,transparent 70%,#000d 100%);color:#fff0ce;text-shadow:0 3px 12px #000;letter-spacing:.03em;padding:20px}#cinema b{font-size:clamp(22px,4vw,54px);margin-top:20vh}#cinema small{font-size:clamp(14px,2vw,25px);margin-top:10px}#timer{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92vw);z-index:7;background:#170f0ef5;border:2px solid #b98149;border-radius:14px;padding:20px;color:#ffe8b8;box-shadow:0 10px 60px #000b;pointer-events:auto}#timer button{display:block;width:100%;text-align:left;margin:9px 0;padding:10px;min-height:44px}#timebar{width:100%;accent-color:#d9a35e}#timeleft{float:right;font-weight:bold}</style></head><body>
+<div id="stage"><canvas id="cv" width="1600" height="900" aria-label="ฉาก 13 ราชธานีแห่งใหม่"></canvas></div>
+<div id="ui">
+<div id="hint" hidden></div><div id="top"><button id="audio" hidden>▶ เปิดเสียง</button><button id="mute"></button></div>
+<button class="pad" id="left" aria-label="เดินซ้าย" hidden>◀</button><button class="pad" id="right" aria-label="เดินขวา" hidden>▶</button>
+<button class="pad" id="act" hidden></button>
+ 
+</div>
+<div id="fade"></div>
+ 
+<div id="game" role="dialog" aria-label="มินิเกม" hidden><b id="gtitle"></b><div class="gmeta"><span id="gcount"></span><span>คะแนน <strong id="gscore">0</strong></span></div><progress id="gprogress" value="0" max="5"></progress><small id="gtip"></small><div id="ring"><div></div><div id="rshrink"></div><span id="gicon" aria-hidden="true"></span></div><div id="seq"></div><div id="gmsg" role="status"></div><button id="ghit" type="button">กด!</button><div id="gpad"></div></div>
+<div id="end" hidden><b>สิ้นสุดฉาก 13</b><button id="next">ไปต่อ</button></div>
+<div id="cinema" hidden><b id="ctitle"></b><small id="csub"></small></div><div id="timer" role="dialog" aria-label="เลือกภายในเวลาจำกัด" hidden><b>เลือกเดี๋ยวนี้</b><span id="timeleft"></span><progress id="timebar" max="10" value="10"></progress><div id="timeopts"></div></div><script src="dialogue.js"></script>
+
+<script>
+const SCENE={
+ "n": 13,
+ "bg": "s1114-bg.webp",
+ "tile": 2,
+ "alt": "s10-bg.jpg",
+ "next": "scene14.html#from-s13",
+ "cast": {
+  "T": 0.76,
+  "M": 0.48,
+  "B": 0.28,
+  "A": 0.89
+ },
+ "steps": [
+  {
+   "cinema": "๒๘ ธันวาคม พ.ศ. ๒๓๑๐",
+   "subtitle": "การปราบดาภิเษก — ภาพจำลองการสถาปนากรุงธนบุรี",
+   "seconds": 9
+  },
+  {
+   "say": [
+    "N:พระยาตากขึ้นเป็นพระมหากษัตริย์แห่งกรุงธนบุรี วันที่ 28 ธันวาคม พ.ศ. 2310",
+    "N:พระราชสมัญญา “มหาราช” เป็นการถวายพระเกียรติในภายหลัง ภาพพิธีเป็นการตีความทางศิลปะ",
+    "K:ดูสิ {name} ท่านมิได้สวมชุดนักรบอย่างวันก่อนแล้ว",
+    "H:จากพระยาตาก... สู่สมเด็จพระเจ้ากรุงธนบุรี",
+    "K:ข้ารู้สึกเหมือนเป็นความฝัน",
+    "H:ยังไม่จบหรอก หลังจากนี้ต้องทำให้คนอยู่ร่วมกันได้อีกครั้ง"
+   ]
+  },
+  {
+   "walk": 0.26,
+   "act": "พบลุงเพิ่ม",
+   "hint": "เดินไปหาช่างเหล็ก"
+  },
+  {
+   "say": [
+    "B:กล้า! ข้าเก็บแบบมีดที่เพื่อนเอ็งเล่าไว้แล้ว",
+    "B:ดอกบัวสามกลีบเหนือคลื่นสองเส้นในวงกลม... เจ้าอยากให้ความหมายใดแก่ตรานี้",
+    "H:มันอยู่บนมีดของคุณตาผมจริง ๆ ครับ",
+    "K:งั้นข้าขอเก็บแบบนี้ไว้กับครอบครัวของข้า",
+    "H:(หรือกล้าจะเกี่ยวข้องกับครอบครัวเราโดยตรง?)"
+   ]
+  },
+  {
+   "c": "crestMeaning",
+   "o": [
+    [
+     "ให้ตราหมายถึงผู้คนที่ช่วยกันฟื้นฟู",
+     "civicAid familyTruth",
+     [
+      "B:ข้าจะจดจำความหมายนี้ไว้"
+     ]
+    ],
+    [
+     "ให้ตราหมายถึงคำสัญญาระหว่างสหาย",
+     "friendship promise",
+     [
+      "K:ข้าจะถ่ายทอดเรื่องนี้ให้ลูกหลาน"
+     ]
+    ]
+   ]
+  },
+  {
+   "walk": 0.43,
+   "act": "ฟังเรื่องบ้านเมือง",
+   "hint": "ไปหานายหมู่มั่น"
+  },
+  {
+   "say": [
+    "M:ธนบุรีอยู่ริมเจ้าพระยา การเดินทางทางน้ำและค้าขายสะดวก",
+    "M:บ้านเมืองยังมีหัวเมืองหลายกลุ่มที่ต้องรวบรวมให้เป็นปึกแผ่น",
+    "A:แต่คนอยากมีข้าวกินก่อน เราต้องฟื้นนา ตลาด และบ้านเรือน",
+    "B:ช่างอย่างข้าก็ซ่อมเครื่องมือให้ชาวนาได้",
+    "H:การฟื้นฟูไม่ได้มีแค่การทหารสินะ",
+    "M:ถูกแล้ว ต้องมีการปกครอง เศรษฐกิจ ศาสนาและวัฒนธรรมด้วย"
+   ]
+  },
+  {
+   "game": "seq",
+   "key": "restore",
+   "label": "จัดหมวดงานฟื้นฟู",
+   "tip": "จำสัญลักษณ์ของงานทั้งสามรายการ แล้วเลือกตามลำดับ",
+   "rounds": 5
+  },
+  {
+   "say": [
+    {
+     "by": "sc.restore",
+     "hi": [
+      "A:ช่วยจัดงานได้เรียบร้อย เราจะแบ่งคนได้เหมาะขึ้น"
+     ],
+     "lo": [
+      "A:ไม่เป็นไร ข้าจะช่วยตรวจรายการอีกครั้ง"
+     ],
+     "threshold": 3
+    },
+    "H:ผมเริ่มเข้าใจแล้วว่าเหตุใดสมัยธนบุรีจึงสำคัญ",
+    "N:กรุงธนบุรีเป็นราชธานีในช่วง พ.ศ. 2310–2325 ก่อนการสถาปนากรุงรัตนโกสินทร์",
+    "K:แต่พี่มั่นบอกว่าหน้าที่เรายังไม่หมด หัวเมืองยังต้องการความช่วยเหลือ",
+    "H:ผมจะไปกับนาย"
+   ]
+  }
+ ]
+};
+</script><script src="s1114.js?v=1"></script></body></html>

@@ -55,7 +55,7 @@ const I={},S={mode:"title",x:420,dir:1,cam:0,target:null,then:null,moving:false,
 const held={left:false,right:false};
 let NAME="";try{NAME=localStorage.getItem("thonburi_player_name")||""}catch(e){}
 if(!NAME)try{NAME=sessionStorage.getItem("thonburi_player_name")||""}catch(e){}
-const clearProgress=()=>{for(const k of["thonburi_s00","thonburi_s001","thonburi_s01","thonburi_s002","thonburi_s003","thonburi_s004","thonburi_s005","thonburi_s006","thonburi_s007","thonburi_s008","thonburi_s009","thonburi_s010","thonburi_s0010"])try{localStorage.removeItem(k)}catch(e){}};let advance=null,lock=0,last=0;
+const clearProgress=()=>{for(const k of["thonburi_s00","thonburi_s001","thonburi_s01","thonburi_s002","thonburi_s003","thonburi_s004","thonburi_s005","thonburi_s006","thonburi_s007","thonburi_s008","thonburi_s009","thonburi_s010","thonburi_s0010","thonburi_s011","thonburi_s012","thonburi_s013","thonburi_s014","thonburi_s015"])try{localStorage.removeItem(k)}catch(e){}};let advance=null,lock=0,last=0;
 
 /* เสียง: ใช้ไฟล์จริงเท่านั้น ไฟล์ที่ยังไม่มีจะเงียบ */
 let vol={music:70,amb:60,sfx:80,mute:false};try{Object.assign(vol,JSON.parse(localStorage.getItem("thonburi_audio"))||{})}catch(e){}

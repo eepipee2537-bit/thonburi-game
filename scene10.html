@@ -52,14 +52,14 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <div id="fade"></div>
  
 <div id="game" role="dialog" aria-label="มินิเกม" hidden><b id="gtitle"></b><div class="gmeta"><span id="gcount"></span><span>คะแนน <strong id="gscore">0</strong></span></div><progress id="gprogress" value="0" max="5"></progress><small id="gtip"></small><div id="ring"><div></div><div id="rshrink"></div><span id="gicon" aria-hidden="true"></span></div><div id="seq"></div><div id="gmsg" role="status"></div><button id="ghit" type="button">กด!</button><div id="gpad"></div></div>
-<div id="end" hidden><b>สิ้นสุดฉาก 10 — รอการอนุมัติ</b><button id="next">ไปต่อ</button></div>
+<div id="end" hidden><b>สิ้นสุดฉาก 10</b><button id="next">ไปต่อ</button></div>
 <script src="dialogue.js"></script>
 <script>
 const SCENE={
  "n": 10,
  "bg": "s10-bg.jpg",
  "alt": "s07-bg.webp",
- "next": null,
+ "next": "scene11.html#from-s10",
  "cast": {
   "C": 0.29,
   "M": 0.54,
