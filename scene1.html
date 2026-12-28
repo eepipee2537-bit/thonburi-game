@@ -26,7 +26,7 @@ button:hover,button:focus-visible{background:#5a3b16;outline:2px solid #f0cd7a}
 h1{font:700 2.8em/1.1 Georgia,serif;letter-spacing:.18em;color:#f0c96a}
 #fade,#flash{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 #flash{background:#fff}
-#box.cine{left:14%;right:14%;top:50%;bottom:auto;transform:translateY(-50%);max-height:80%;text-align:center;background:#0d0906;border:1px solid #c9a45a;padding:1.4em}
+#box.cine{left:14%!important;right:14%!important;top:50%!important;bottom:auto;transform:translateY(-50%)!important;max-height:80%;text-align:center;background:#0d0906;border:1px solid #c9a45a;padding:1.4em}
 .cine #next{float:none;margin-top:1em}
 #book{position:absolute;left:18%;top:2%;width:64%;aspect-ratio:16/9;background:#1a120c;border:2px solid #c9a45a;box-shadow:0 8px 30px #000a;display:flex;align-items:center;justify-content:center;text-align:center}
 #book img{width:100%;height:100%;object-fit:contain}#book p{padding:1em}
@@ -47,6 +47,7 @@ h1{font:700 2.8em/1.1 Georgia,serif;letter-spacing:.18em;color:#f0c96a}
   <button id="mute">ปิดเสียง</button><div id="sndmsg"></div></div></div>
 </div>
 <script src="ambient-motion.js?v=1"></script>
+<script src="bubble-early.js?v=1"></script>
 <script>
 "use strict";
 let NAME="";try{NAME=localStorage.getItem("thonburi_player_name")||""}catch(e){}
@@ -187,9 +188,8 @@ function reset(){
   for(const id of["fade","flash"]){$(id).style.transition="none";$(id).style.opacity=0}
 }
 function title(){
-  reset();const old=saved();
-  screen(`<h1>THONBURI</h1><p>ธนบุรี สายเลือดข้ามกาล</p><p>กรุงเทพมหานคร • พ.ศ. 2569</p><button id="go">เริ่มเรื่องใหม่จากฉาก 0</button>`+(old?`<button id="cont">${old.stage==="end"?"ดูตอนจบฉาก 1":"เล่นต่อ"}</button>`:""));
-  $("go").onclick=restart;
+  reset();const old=saved();if(!old){location.replace("./index.html");return}
+  screen(`<h1>THONBURI</h1><p>ธนบุรี สายเลือดข้ามกาล</p><p>กรุงเทพมหานคร • พ.ศ. 2569</p>`+(old?`<button id="cont">${old.stage==="end"?"ดูตอนจบฉาก 1":"เล่นต่อ"}</button>`:""));
   if(old)$("cont").onclick=()=>{Object.assign(S,old);S.stage==="end"?ending():(S.sky=1,S.rain=true,S.flashed=true,Snd.music("mystery",2),begin())};
 }
 function begin(){$("screen").hidden=true;$("top").hidden=false;explore()}
@@ -201,7 +201,7 @@ function explore(){
 /* ---------- dialogue ---------- */
 function show(who,text){
   S.mode="talk";S.moving=false;S.target=null;held={};
-  $("box").hidden=false;$("hint").hidden=true;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;
+  $("box").hidden=false;$("hint").hidden=true;$("who").textContent=who;window.ThonburiBubble.start(text);$("choices").textContent="";$("box").scrollTop=0;
 }
 function say(who,text,pose){
   show(who,text);const next=pose??(who==="คุณตา"?1:0);if(next===2&&S.pose!==2)Snd.sfx("sfx-book");S.pose=next;$("next").hidden=false;$("next").focus();
@@ -357,6 +357,7 @@ function tick(t){
       S.moving=nx!==S.x;S.x=nx;if(v)S.dir=v;
     }
   }
+  window.ThonburiBubble.pos($("who").textContent==="คุณตา"?.15*W:S.x*W,FLOOR-($("who").textContent==="คุณตา"?.56:.60)*H);
   const tag=$("tag"),who=S.mode==="explore"?(nearG()?"g":nearA()?"a":""):"";
   if(who){
     tag.textContent=who==="g"?"คุณตา • กด E หรือแตะ":S.stage==="altar"?"โต๊ะหมู่บูชา • กด E หรือแตะ":"โต๊ะหมู่บูชา • คุยกับตาก่อน";

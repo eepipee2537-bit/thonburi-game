@@ -57,6 +57,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <nav id="nav"><button id="tabchat">ข้อความ</button><button id="tabfeed">วงเพื่อน</button></nav></div>
 <div id="fade"></div>
 <script src="ambient-motion.js?v=1"></script>
+<script src="bubble-early.js?v=1"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,FEET=.94*H,TALL=.39*H,KEY="thonburi_s001";
@@ -120,7 +121,7 @@ for(const i of[bg,phonePose,idle,...walk])i.onerror=()=>{$("hint").textContent="
 
 function think(lines,done){
   S.mode="think";S.moving=false;S.target=S.then=null;held.left=held.right=false;let n=0;
-  const show=()=>{$("box").hidden=false;$("who").textContent=NAME+" (คิด)";$("text").textContent=lines[n];$("next").focus()};
+  const show=()=>{$("box").hidden=false;$("who").textContent=NAME+" (คิด)";window.ThonburiBubble.start(lines[n]);$("next").focus()};
   let lock=performance.now()+200;
   advance=()=>{if(performance.now()<lock)return;lock=performance.now()+200;if(++n<lines.length)show();else{advance=null;$("box").hidden=true;S.mode="explore";done&&done()}};
   show();
@@ -267,6 +268,7 @@ function tick(t){
   if(talking&&phonePose.naturalWidth)g.drawImage(phonePose,768,216,536,1728,hx-TALL*536/1728/2,FEET-TALL,TALL*536/1728,TALL);
   else if(S.moving&&walk.every(w=>w.naturalWidth)){const i=walk[S.frame<0?0:S.frame],s=TALL/Math.max(...walk.map(w=>w.naturalHeight||1));g.save();g.translate(hx,FEET);if(S.dir>0)g.scale(-1,1);g.drawImage(i,-CXW[S.frame<0?0:S.frame]*s,-i.naturalHeight*s,i.naturalWidth*s,i.naturalHeight*s);g.restore()}
   else if(idle.naturalWidth){const s=TALL/idle.naturalHeight;g.save();g.translate(hx,FEET);if(S.dir<0)g.scale(-1,1);g.drawImage(idle,-47*s,-TALL,idle.naturalWidth*s,TALL);g.restore()}
+  window.ThonburiBubble.pos(hx*S.z+(k>.001?tx:0),(FEET-TALL)*S.z+(k>.001?ty:0));
   const ex=S.mode==="explore",a=$("act");
   a.hidden=!(ex&&(nearT()||nearD()));a.textContent=nearD()?"ออกไประเบียง (E)":"สำรวจโต๊ะ (E)";
   for(const id of["left","right"])$(id).hidden=!ex;

@@ -45,6 +45,7 @@ h1{font:700 2.8em/1.1 Georgia,serif;letter-spacing:.18em;color:#f0c96a}
 <p><small>เหตุการณ์สมมติในเกม</small></p><button id="close">ปิดหนังสือพิมพ์</button></div></div>
 </div><div id="fade"></div>
 <script src="ambient-motion.js?v=1"></script>
+<script src="bubble-early.js?v=1"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,END=4560,FEET=.93*H;
@@ -100,7 +101,7 @@ const cars=[["busred",0,665,0],["taxi",0,333,2600],["tuktuk",0,245,4700],["busor
 const DOOR=4350;
 
 /* บทสนทนา */
-function show(who,text){S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("next").hidden=false;pads()}
+function show(who,text){S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;window.ThonburiBubble.start(text);$("choices").textContent="";$("next").hidden=false;pads()}
 function say(who,text){show(who,text);$("next").focus();lock=performance.now()+200;return new Promise(ok=>advance=()=>{if(performance.now()<lock)return;advance=null;ok()})}
 function choose(who,text,list){
   show(who,text);$("next").hidden=true;advance=null;const at=performance.now()+300;
@@ -220,6 +221,7 @@ function tick(t){
     else sprite("hero-idle",S.x-c,FEET,324/I["hero-idle"].height,S.dir<0);
   }});
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
+  const sp=npc.find(n=>n.name===$("who").textContent);window.ThonburiBubble.pos(sp?sp.x-c:S.x-c,sp?.925*H-sp.h:FEET-324);
   if(S.mode==="explore"){
     const n=nearest(),a=$("act");a.hidden=!n;if(n&&a.textContent!==n.label)a.textContent=n.label;
     $("hint").textContent=(S.x<1600?"หน้าโรงเรียน":S.x<3000?"ย่านชุมชน":"ซอยริมน้ำบ้านคุณตา")+" • เดินไปทางขวาเพื่อกลับบ้าน";

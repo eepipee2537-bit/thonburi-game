@@ -42,6 +42,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 <div id="body" tabindex="0"></div><div id="status" role="status"></div><button id="try">ลองส่งข้อความ</button></div>
 <div id="end" hidden><p>บางทีคำตอบอาจอยู่ในหมู่บ้าน...</p><p>เป้าหมายต่อไป: หาเสื้อผ้าให้กลมกลืนกับผู้คนก่อน</p><b>สิ้นสุดฉาก 2</b><p>กำลังเดินทางไปฉาก 3...</p><button id="home">กลับหน้าเริ่มเกม</button></div>
 <script src="ambient-motion.js?v=1"></script>
+<script src="bubble-early.js?v=1"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d"),W=1600,H=900,FEET=.93*H,TALL=.39*H,NPCX=.64,KEY="thonburi_s002";
@@ -91,7 +92,7 @@ let pose="neutral",npcLines=0,chat=false;
 function setPose(p){pose=Object.prototype.hasOwnProperty.call(POSE,p)?p:"neutral"}
 
 /* ---------- บทสนทนา ---------- */
-function show(who,text){S.speaker=who===NAME?"hero":who==="บรรยาย"||who==="เป้าหมาย"?"":"npc";S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;$("text").textContent=text;$("choices").textContent="";$("box").scrollTop=0;ui();
+function show(who,text){S.speaker=who===NAME?"hero":who==="บรรยาย"||who==="เป้าหมาย"?"":"npc";S.mode="talk";S.moving=false;S.target=S.then=null;held.left=held.right=false;$("box").hidden=false;$("who").textContent=who;window.ThonburiBubble.start(text);$("choices").textContent="";$("box").scrollTop=0;ui();
   setPose(!chat?"neutral":S.speaker==="npc"?(npcLines++%2?"neutral":"gesture"):S.speaker==="hero"&&text!=="จะพูดอย่างไรดี"?"listen":"neutral")}
 function say(who,text){show(who,text);$("next").hidden=false;$("next").focus();const at=performance.now()+200;return new Promise(ok=>advance=()=>{if(performance.now()<at)return;advance=null;ok()})}
 function choose(list){
@@ -318,6 +319,7 @@ function tick(t){
   g.clearRect(0,0,W,H);
   if(bg.naturalWidth){g.drawImage(bg,0,0,W,H);water();mist();birds();window.ThonburiMotion?.river(g,bg,dt)}
   ruang();hero();ui();
+  window.ThonburiBubble.pos((S.speaker==="npc"?NPCX:S.x)*W,FEET-TALL);
   if(failed.length){$("hint").hidden=false;$("hint").textContent="โหลดภาพไม่สำเร็จ: "+failed.join(", ")}
 }
 if(NAME){
