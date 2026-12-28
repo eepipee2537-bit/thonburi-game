@@ -403,7 +403,7 @@ function fromScene0(){
   setTimeout(()=>{if(!Snd.ctx||Snd.ctx.state==="running")return;document.body.append(b);Snd.ctx.addEventListener("statechange",()=>{if(Snd.ctx.state==="running")b.remove()})},600);
 }
 function restart(){
-  for(const k of["thonburi_s00","thonburi_s001","thonburi_s01"])try{localStorage.removeItem(k)}catch(e){}
+  for(const k of["thonburi_s00","thonburi_s001","thonburi_s01","thonburi_s002","thonburi_s003","thonburi_s004"])try{localStorage.removeItem(k)}catch(e){}
   location.replace("./index.html");
 }
 if(NAME)init(PATHS);

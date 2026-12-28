@@ -148,7 +148,7 @@ let autoNext=0;
 function goNext(){clearTimeout(autoNext);save();location.href="scene3.html#from-s02"}
 function finish(){P.stage="done";save();ending()}
 function ending(){S.mode="end";$("box").hidden=true;$("phone").hidden=true;$("end").hidden=false;ui();$("home").focus();clearTimeout(autoNext);save();autoNext=setTimeout(()=>{$("end").hidden=true;$("fade").style.transition="opacity .5s";$("fade").style.opacity=1;autoNext=setTimeout(goNext,500)},1300)}
-function restart(){clearTimeout(autoNext);for(const k of["thonburi_s00","thonburi_s001","thonburi_s01",KEY,"thonburi_s003"])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
+function restart(){clearTimeout(autoNext);for(const k of["thonburi_s00","thonburi_s001","thonburi_s01","thonburi_s002","thonburi_s003","thonburi_s004"])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
 $("again").onclick=$("home").onclick=restart;
 
 

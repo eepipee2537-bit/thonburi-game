@@ -42,7 +42,7 @@ button:focus-visible{outline:2px solid #a9c4a0}
 </div>
 <div id="fade"></div>
 <div id="journal" role="dialog" aria-label="บันทึก" hidden><b>บันทึกการเดินทาง</b><div id="jlist"></div><button id="jclose">ปิดบันทึก</button></div>
-<div id="end" hidden><b>สิ้นสุดฉาก 3</b><div id="sum"></div><p>ฉาก 4 รอการอนุมัติ</p><button id="home">กลับหน้าเริ่มเกม</button></div>
+<div id="end" hidden><b>สิ้นสุดฉาก 3</b><div id="sum"></div><p>กำลังไปฉาก 4…</p><button id="s4">ไปต่อ — ฉาก 4</button><button id="home">กลับหน้าเริ่มเกม</button></div>
 <script src="ambient-motion.js?v=1"></script>
 <script>
 "use strict";
@@ -57,7 +57,7 @@ let P=json(KEY);if(!P||(prev&&P.run!==prev))P=fresh();P=Object.assign(fresh(),P)
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};save();
 if(location.hash==="#from-s02")history.replaceState(null,"",location.pathname);
 const note=t=>{if(!P.journal.includes(t))P.journal.push(t)};
-
+ 
 /* เสียงเดิมใน repo เท่านั้น */
 let vol={music:70,amb:60,sfx:80,mute:false};Object.assign(vol,json("thonburi_audio")||{});
 const snd=(f,v,loop)=>{const a=new Audio(f);a.loop=loop;a.volume=Math.max(0,Math.min(1,v));return a};
@@ -77,7 +77,7 @@ for(const ev of["pointerdown","keydown"])addEventListener(ev,sound,true);
 addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.classList.contains("pad")&&!vol.mute){click.currentTime=0;click.play().catch(()=>{})}},true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){music.pause();amb.pause()}else sound()});
 muted();
-
+ 
 /* ภาพ */
 const failed=[],img=src=>{const i=new Image();i.onerror=()=>failed.push(src);i.src=src;return i},ready=i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0;
 const bg=img("s03-bg.webp"),bgB=img("s03-bg-b.webp"),cloth=img("s03-hero.webp"),sheet=img("s03-npcs.webp"),idle=img("hero-idle.png"),walk=[1,2,3,4].map(n=>img("hero-w"+n+".png")),CXW=[149,60.6,148.5,62.7];
@@ -86,7 +86,7 @@ const HERO=[[74,80,191,634,105],[381,81,248,628,128],[739,81,199,633,110],[1050,
 const NPC={
  put:{name:"ป้าพุด",x:.55,h:TALL*.98,phase:1.2,pose:[[179,42,107,319,53],[584,42,151,319,97],[1050,44,100,317,49]]},
  kla:{name:"กล้า",x:1.78,h:TALL*1.03,phase:3.4,pose:[[181,402,108,337,50],[583,402,154,337,96],[1049,403,108,336,50]]}};
-
+ 
 /* บทสนทนา */
 const S={x:.08,dir:1,mode:"busy",target:null,then:null,moving:false,dist:0,frame:-1,speaker:"",with:"",lines:0},held={left:false,right:false};
 let advance=null,last=0,T=0;
@@ -110,7 +110,7 @@ async function meetPut(){
   const c=await choose(["ป้าช่วยหาเสื้อให้ผมได้ไหมครับ","ผมช่วยงานป้าแลกเสื้อผ้าได้ไหมครับ"]);
   await say(n,c===0?"ได้สิ เอาชุดเรียบ ๆ นี่ไปใส่เสียก่อน ข้ายังไม่รู้จักเอ็งนัก อย่าให้มีเรื่องมาถึงร้านข้าก็แล้วกัน":"รู้จักเอาแรงแลกของ ข้าชอบ เปลี่ยนชุดนี้ก่อน แล้วเอาผ้าห่อนี้ไปให้กล้าที่ทางไปวัดที");
   P.merchantChoice=c;P.trust+=c;P.clothed=true;
-
+ 
   note(c===0?"ป้าพุดให้ชุดเรียบแก่ข้า ผู้คนที่นี่ช่วยกันแม้กับคนแปลกหน้า":"ข้ารับส่งผ้าให้ป้าพุดแลกชุดใหม่ ที่นี่แรงกายก็แลกของได้");
   S.mode="busy";$("box").hidden=true;ui();$("fade").style.opacity=1;save();await wait(500);$("fade").style.opacity=0;await wait(300);
   await say(n,"อย่างนี้ค่อยกลมกลืนกับคนแถวนี้หน่อย");
@@ -127,7 +127,7 @@ async function meetKla(){
   await say(NAME,"ตรานี้... เหมือนที่เห็นในสมุดของตาเลย");
   const c=await choose(["เครื่องหมายนี้หมายถึงอะไร","เจ้าจะเดินทางไปไหน","ข้าช่วยเจ้าถือของได้ไหม"]);
   await say(n,["ที่บ้านข้าผูกกันมาแต่รุ่นพ่อ ของของใครจะได้ไม่ปนกัน แม่ว่าเห็นแล้วก็รู้ว่ามีคนรออยู่ที่เรือน","ข้าจะไปวัด ได้ยินว่าที่นั่นมีคนเอาข่าวมาเล่า","ขอบน้ำใจ ถืออีกปลายหนึ่งให้ที ไม่ค่อยมีใครถามข้าเช่นนี้หรอก"][c]);
-
+ 
   await say(n,"ครอบครัวข้ากำลังเดือดร้อนเพราะศึกสงคราม ข้าจะไปฟังข่าวที่วัด");
   await say(n,"เอ็งไปด้วยกันไหม เผื่อจะได้ความเรื่องที่เอ็งตามหา");
   P.klaChoice=c;P[["curiosity","trust","compassion"][c]]++;
@@ -144,10 +144,13 @@ async function closing(){
   P.stage="end";save();ending();
 }
 function list(el){el.textContent="";for(const t of P.journal.length?P.journal:["ยังไม่มีบันทึก"]){const p=document.createElement("p");p.textContent="• "+t;el.append(p)}}
-
-function ending(){stop();S.mode="end";$("box").hidden=true;$("journal").hidden=true;list($("sum"));$("end").hidden=false;ui();$("home").focus()}
-function restart(){for(const k of["thonburi_s00","thonburi_s001","thonburi_s01","thonburi_s002",KEY])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
+ 
+let autoNext=0;
+function goNext(){clearTimeout(autoNext);location.href="scene4.html#from-s03"}
+function ending(){stop();S.mode="end";$("box").hidden=true;$("journal").hidden=true;list($("sum"));$("end").hidden=false;ui();$("home").focus();save();clearTimeout(autoNext);autoNext=setTimeout(()=>{$("end").hidden=true;$("fade").style.opacity=1;autoNext=setTimeout(goNext,500)},1500)}
+function restart(){clearTimeout(autoNext);for(const k of["thonburi_s00","thonburi_s001","thonburi_s01","thonburi_s002",KEY,"thonburi_s004"])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")}
 $("again").onclick=$("home").onclick=restart;
+$("s4").onclick=goNext;
 $("jbtn").onclick=()=>{if(S.mode!=="explore")return;stop();S.mode="journal";list($("jlist"));$("journal").hidden=false;ui();$("jclose").focus()};
 $("jclose").onclick=()=>{$("journal").hidden=true;explore()};
  
@@ -161,7 +164,7 @@ const interact=()=>{if(S.mode==="explore"){const k=near();k&&approach(k)}};
 function walkTo(x,then){if(S.mode!=="explore")return;S.target=clampX(x);S.then=then||null}
 cv.addEventListener("pointerdown",e=>{
   if(advance)return advance();if(S.mode!=="explore")return;
-
+ 
   const r=cv.getBoundingClientRect(),x=((e.clientX-r.left)/r.width*W+cam)/W,y=(e.clientY-r.top)/r.height,k=Object.keys(NPC).find(k=>Math.abs(x-NPC[k].x)<.05&&y>.52);
   if(k)approach(k);else if(y>.6)walkTo(x);
 });
@@ -178,7 +181,7 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>{if(KEYS[e.code])held[KEYS[e.code]]=false});
 addEventListener("blur",()=>held.left=held.right=false);
  
-
+ 
 /* วาด */
 function ui(){
   const ex=S.mode==="explore",k=ex&&near();
@@ -195,7 +198,7 @@ const breath=(period,phase)=>still?1:1+.004*Math.sin(T*6.283/period+phase);
 function npc(k){
   if(!ready(sheet))return;const n=NPC[k],talking=S.mode==="talk"&&S.speaker===n.name;
   let p=0;if(S.mode==="talk"&&S.with===k)p=talking?(S.lines%2?1:0):S.speaker===NAME?2:0;
-
+ 
   const q=n.pose[p],r=q&&q[0]+q[2]<=sheet.naturalWidth?q:n.pose[0];
   shadow(n.x*W,56);cut(sheet,r,n.x*W,n.h*r[3]/n.pose[0][3]*breath(talking?2.6:4.4,n.phase),false);
 }
@@ -297,3 +300,4 @@ async function start(){
 }
 if(NAME){requestAnimationFrame(tick);sound();setTimeout(()=>$("fade").style.opacity=0,100);start()}
 </script></body></html>
+ 

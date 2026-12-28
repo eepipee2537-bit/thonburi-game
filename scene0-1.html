@@ -240,7 +240,7 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>{if(KEYS[e.code])held[KEYS[e.code]]=false});
 addEventListener("blur",()=>held.left=held.right=false);
 $("audio").onclick=sound;
-$("again").onclick=()=>{for(const k of["thonburi_s00","thonburi_s01",KEY])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")};
+$("again").onclick=()=>{for(const k of["thonburi_s00","thonburi_s001","thonburi_s01","thonburi_s002","thonburi_s003","thonburi_s004"])try{localStorage.removeItem(k)}catch(e){}location.replace("./index.html")};
 
 /* วาด */
 function tick(t){
